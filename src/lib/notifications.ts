@@ -64,6 +64,35 @@ class StubWhatsappProvider implements WhatsappProvider {
   }
 }
 
+// Resend allows 10 requests per second per API key and rejects the rest with a
+// 429. Broadcasts, team messages and sitter alerts send in tight loops, so every
+// Resend request in this process waits for a shared slot at least
+// RESEND_MIN_GAP_MS after the previous one (~6-7/s, leaving headroom for timer
+// jitter). The slot chain is module-level so it holds across provider
+// instances and concurrent callers (e.g. Promise.all over admins).
+const RESEND_MIN_GAP_MS = 150;
+const RESEND_MAX_RETRIES = 3;
+let resendNextSlot = 0;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForResendSlot() {
+  const now = Date.now();
+  const slot = Math.max(now, resendNextSlot);
+  resendNextSlot = slot + RESEND_MIN_GAP_MS;
+  if (slot > now) await sleep(slot - now);
+}
+
+// How long to back off after a 429: Resend's retry-after (seconds) when given,
+// otherwise a growing default.
+function retryDelayMs(res: Response, attempt: number): number {
+  const header = Number(res.headers.get("retry-after"));
+  if (Number.isFinite(header) && header > 0) return Math.min(header, 10) * 1000;
+  return 1000 * (attempt + 1);
+}
+
 // Real email delivery via Resend (https://resend.com) over its REST API — no
 // SDK dependency. Enable with EMAIL_PROVIDER=resend, RESEND_API_KEY=..., and
 // EMAIL_FROM="Ri'aya <no-reply@yourdomain>".
@@ -79,21 +108,31 @@ class ResendEmailProvider implements EmailProvider {
   ) {}
 
   private async send(to: string, subject: string, text: string) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: this.from,
-        to,
-        subject,
-        text,
-        ...(this.replyTo ? { reply_to: this.replyTo } : {}),
-      }),
+    const body = JSON.stringify({
+      from: this.from,
+      to,
+      subject,
+      text,
+      ...(this.replyTo ? { reply_to: this.replyTo } : {}),
     });
-    if (!res.ok) {
+    // A 429 means Resend rejected the request outright, so retrying can't
+    // deliver the email twice.
+    for (let attempt = 0; ; attempt++) {
+      await waitForResendSlot();
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body,
+      });
+      if (res.ok) return;
+      if (res.status === 429 && attempt < RESEND_MAX_RETRIES) {
+        await res.body?.cancel().catch(() => {});
+        await sleep(retryDelayMs(res, attempt));
+        continue;
+      }
       const detail = await res.text().catch(() => "");
       throw new Error(`Resend send failed (${res.status}): ${detail}`);
     }
