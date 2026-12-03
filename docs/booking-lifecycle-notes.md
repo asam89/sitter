@@ -113,26 +113,40 @@ parents — this lifecycle does not change vetting/listing.
    24h / 0%; and whether a late-cancel charge should trigger a Stripe partial
    capture vs. be advisory only.
 
-## Changing a booking's time (Admin)
+## Changing a booking's time
 
-An upcoming booking that is **Requested** or **Approved** can be moved from the
-**Change time** card on its page (`/bookings/<id>`, Admins only), for example
-when a family calls to start an hour later. Code: `src/lib/reschedule.ts` and
-`src/lib/reschedule-actions.ts`.
+Code: `src/lib/reschedule.ts` (rules) and `src/lib/reschedule-actions.ts`.
+Both forms are two-step: **Review change** shows the old and new time and
+total, then the person confirms.
 
-- Two steps: **Review change** shows the old and new time, the old and new
-  total, and any clash with the sitter's other hours; **Confirm new time**
-  applies it.
-- Kept: parent, sitter, status, waiver, payment, the agreed hourly rate
-  (`listedRateSnapshot`) and the original rush-fee decision. Moving a booking
-  closer never adds a rush fee.
-- Re-priced from the new hours and current settings: base, extra-child,
-  late-night, overnight and platform fee.
+**Parents** (Change time card on their booking page), up to the last-minute
+threshold (default 12h) before both the current and the new start:
+
+- **Requested** (sitter hasn't confirmed): moves at once; the sitter is told
+  and approves the new time as part of approving the request.
+- **Approved**: becomes a pending `BookingTimeChange`. The booking keeps its
+  current time until the sitter (or an Admin) presses **Accept new time** on
+  the booking page; **Decline** leaves it unchanged and tells the parent. The
+  parent can withdraw it. One pending request per booking.
+- A clash with another of the sitter's bookings is refused. Inside the cut-off
+  the card tells them to contact Ri'aya.
+
+**Admins** (Change time card) move it at once, any time before it starts. A
+clash with another booking is a warning, not a block. Not available while a
+parent's request is pending (answer it first) or while the shift is offered to
+the sitter pool (withdraw the offer first).
+
+What every move does:
+
+- Keeps parent, sitter, status, waiver, payment, the agreed hourly rate
+  (`listedRateSnapshot`) and the original rush-fee decision.
+- Re-prices base, extra-child, late-night, overnight and platform fee from the
+  new hours and current settings. Accepting a request re-checks price and
+  clashes at that moment.
 - A **paid** booking can only move if the total is unchanged; there is no
-  partial refund or top-up. Otherwise cancel and rebook.
-- The booking's availability block moves with it, and the pre-session reminders
-  are reset so they go out for the new time.
-- The parent and sitter are both notified (`RESCHEDULED`). An approved sitter
-  stays approved, so check they can make the new time before confirming.
-- Not available while the shift is offered to the sitter pool; withdraw the
-  offer first.
+  partial refund or top-up. Otherwise Admin cancels and rebooks.
+- Moves the booking's slot and carves the new hours out of the sitter's open
+  blocks so they can't be booked twice. The old hours are not reopened; the
+  sitter re-posts them if free.
+- Resets the pre-session reminders for the new time and notifies the other
+  side(s) (`RESCHEDULED`).

@@ -195,6 +195,8 @@ model User {
   teamMessageReads     TeamMessageRead[]
   shiftCoversFrom      ShiftCover[]             @relation("ShiftCoverFrom")
   shiftCoversFilled    ShiftCover[]             @relation("ShiftCoverFilledBy")
+  timeChangesRequested BookingTimeChange[]      @relation("TimeChangeRequestedBy")
+  timeChangesDecided   BookingTimeChange[]      @relation("TimeChangeDecidedBy")
   shiftCoversPosted    ShiftCover[]             @relation("ShiftCoverPostedBy")
 }
 
@@ -598,6 +600,7 @@ model Booking {
   childMedical     ChildMedicalRecord[]
   reviews          Review[]
   openRequest      BookingRequest?
+  timeChanges      BookingTimeChange[]
   shiftCovers      ShiftCover[]
 
   @@index([status])
@@ -975,4 +978,34 @@ model JobRun {
   error      String? // truncated message when ok = false
 
   @@index([job, startedAt])
+}
+
+enum TimeChangeStatus {
+  PENDING // waiting for the sitter (or Admin) to accept
+  ACCEPTED // applied to the booking
+  DECLINED // sitter or Admin said no; booking unchanged
+  WITHDRAWN // the parent took it back
+}
+
+// A parent asking to move an already-approved booking. The sitter committed to
+// the original time, so the change only applies once they (or Admin) accept.
+// Requested-but-not-yet-approved bookings move straight away instead, since
+// the sitter still has to approve them anyway. See src/lib/reschedule.ts.
+model BookingTimeChange {
+  id            String           @id @default(cuid())
+  bookingId     String
+  requestedById String
+  dateTime      DateTime // proposed start
+  durationHours Int // proposed length
+  totalAmount   Int // quoted total at request time; re-priced on accept
+  status        TimeChangeStatus @default(PENDING)
+  decidedById   String?
+  decidedAt     DateTime?
+  createdAt     DateTime         @default(now())
+
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  requestedBy User    @relation("TimeChangeRequestedBy", fields: [requestedById], references: [id])
+  decidedBy   User?   @relation("TimeChangeDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([bookingId, status])
 }

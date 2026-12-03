@@ -28,8 +28,19 @@ import { InterviewCard } from "./InterviewCard";
 import { PaymentChoice } from "./PaymentChoice";
 import { ShiftCoverForm } from "./ShiftCoverForm";
 import { RescheduleForm } from "./RescheduleForm";
-import { rescheduleBooking } from "@/lib/reschedule-actions";
-import { isReschedulable, localInputValue } from "@/lib/reschedule";
+import { TimeChangeDecision } from "./TimeChangeDecision";
+import {
+  acceptTimeChange,
+  declineTimeChange,
+  requestTimeChange,
+  rescheduleBooking,
+  withdrawTimeChange,
+} from "@/lib/reschedule-actions";
+import {
+  isReschedulable,
+  localInputValue,
+  parentCanChange,
+} from "@/lib/reschedule";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { bookingStage } from "@/lib/status";
@@ -80,6 +91,11 @@ export default async function BookingPage({
       sitter: { select: { id: true, name: true } },
       availabilitySlot: true,
       reviews: true,
+      timeChanges: {
+        where: { status: "PENDING" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
       shiftCovers: {
         orderBy: { createdAt: "desc" },
         take: 1,
@@ -103,6 +119,7 @@ export default async function BookingPage({
   if (!isParent && !isSitter && !isAdmin) redirect("/");
 
   const latestCover = booking.shiftCovers[0] ?? null;
+  const pendingChange = booking.timeChanges[0] ?? null;
   const coverOpen = latestCover?.status === "OPEN";
   const canOfferCover =
     isAdmin &&
@@ -192,7 +209,37 @@ export default async function BookingPage({
         </dl>
       </Card>
 
-      {isAdmin && isReschedulable(booking) && !coverOpen && (
+      {pendingChange && isReschedulable(booking) && (
+        <Card>
+          <h2 className="font-semibold">New time requested</h2>
+          <p className="mt-2 text-sm text-slate-700">
+            {isParent ? "You asked" : `${booking.parent.name} asked`} to move
+            this booking to <strong>{dt(pendingChange.dateTime)}</strong> for{" "}
+            {pendingChange.durationHours}h (quoted{" "}
+            {money(pendingChange.totalAmount)}). The booking stays at{" "}
+            {dt(booking.dateTime)} until the new time is accepted.
+          </p>
+          <div className="mt-3">
+            {(isSitter || isAdmin) && (
+              <TimeChangeDecision
+                accept={acceptTimeChange.bind(null, pendingChange.id)}
+                decline={declineTimeChange.bind(null, pendingChange.id)}
+              />
+            )}
+            {isParent && (
+              <ActionButton
+                action={withdrawTimeChange.bind(null, pendingChange.id)}
+                variant="secondary"
+                confirm="Withdraw your request? The booking stays at its current time."
+              >
+                Withdraw request
+              </ActionButton>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {isAdmin && isReschedulable(booking) && !coverOpen && !pendingChange && (
         <Card>
           <h2 className="font-semibold">Change time</h2>
           <div className="mt-2">
@@ -201,10 +248,54 @@ export default async function BookingPage({
               bookingId={booking.id}
               currentStart={localInputValue(booking.dateTime)}
               currentHours={booking.durationHours}
-              paid={!!booking.paidAt}
-              approved={booking.status === "APPROVED"}
+              confirmLabel="Confirm new time"
+              note={
+                "Moves the booking now and tells the family and sitter. Keeps the sitter, status, waiver, payment and hourly rate; time-based surcharges are recalculated." +
+                (booking.status === "APPROVED"
+                  ? " The sitter has already approved: check they can make the new time first."
+                  : "") +
+                (booking.paidAt
+                  ? " Paid bookings can only move if the total stays the same."
+                  : "")
+              }
             />
           </div>
+        </Card>
+      )}
+
+      {isParent && !coverOpen && !pendingChange && isReschedulable(booking) && (
+        <Card>
+          <h2 className="font-semibold">Change time</h2>
+          {parentCanChange(booking, settings) ? (
+            <div className="mt-2">
+              <RescheduleForm
+                action={requestTimeChange}
+                bookingId={booking.id}
+                currentStart={localInputValue(booking.dateTime)}
+                currentHours={booking.durationHours}
+                confirmLabel={
+                  booking.status === "APPROVED"
+                    ? `Ask ${booking.sitter.name}`
+                    : "Confirm new time"
+                }
+                note={
+                  `You can change the time up to ${settings.lastMinuteThresholdHours} hours before your booking.` +
+                  (booking.status === "APPROVED"
+                    ? ` ${booking.sitter.name} has confirmed the current time, so they'll be asked to accept the new one.`
+                    : "") +
+                  (booking.paidAt
+                    ? " As you've already paid, the new time needs to come to the same total."
+                    : " The price is updated for the new hours.")
+                }
+              />
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-slate-600">
+              Your booking starts within {settings.lastMinuteThresholdHours}{" "}
+              hours, so the time can&apos;t be changed online any more. Contact
+              Ri&apos;aya at info@riaya.ca and we&apos;ll help.
+            </p>
+          )}
         </Card>
       )}
 

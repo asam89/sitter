@@ -5,22 +5,23 @@ import { useFormState } from "react-dom";
 import { buttonClass } from "@/components/ui";
 import type { RescheduleState } from "@/lib/reschedule-actions";
 
-// Admin: move a booking to a new time. The first submit shows what will change
-// (time, price, any clash); "Confirm" applies it and tells both sides.
+// Change a booking's time. Used by Admin (moves it now) and by the parent
+// (moves it now, or asks the sitter if they've already confirmed). The first
+// submit shows what will change; "Confirm" acts on it.
 export function RescheduleForm({
   action,
   bookingId,
   currentStart,
   currentHours,
-  paid,
-  approved,
+  note,
+  confirmLabel,
 }: {
   action: (s: RescheduleState, fd: FormData) => Promise<RescheduleState>;
   bookingId: string;
   currentStart: string; // datetime-local value
   currentHours: number;
-  paid: boolean;
-  approved: boolean;
+  note: string;
+  confirmLabel: string;
 }) {
   const [state, formAction] = useFormState(action, {});
   const [startTime, setStartTime] = useState(currentStart);
@@ -46,6 +47,7 @@ export function RescheduleForm({
             type="datetime-local"
             name="startTime"
             required
+            step={3600}
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
             readOnly={!!preview}
@@ -67,13 +69,7 @@ export function RescheduleForm({
           />
         </label>
       </div>
-      <p className="text-xs text-slate-500">
-        Keeps the sitter, status, waiver and payment. The agreed hourly rate
-        stays; time-based surcharges are recalculated for the new hours.
-        {approved &&
-          " The sitter has already approved: check they can make the new time first."}
-        {paid && " Paid bookings can only move if the total stays the same."}
-      </p>
+      <p className="text-xs text-slate-500">{note}</p>
 
       {state.error && (
         <p
@@ -98,14 +94,14 @@ export function RescheduleForm({
               ? `${preview.oldTotal} → ${preview.newTotal}`
               : `${preview.newTotal} (unchanged)`}
           </p>
-          {preview.overlap && <p>{preview.overlap}</p>}
-          <p>The family and the sitter will be emailed / texted the new time.</p>
+          {preview.clash && <p>{preview.clash}</p>}
+          <p>{preview.outcome}</p>
         </div>
       )}
 
       <div className="flex gap-2">
         <button type="submit" className={buttonClass("primary")}>
-          {preview ? "Confirm new time" : "Review change"}
+          {preview ? confirmLabel : "Review change"}
         </button>
         {preview && (
           <button
