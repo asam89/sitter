@@ -34,7 +34,12 @@ export function appUrl(path: string): string {
 }
 
 export type BookingEvent =
-  "REQUESTED" | "APPROVED" | "DECLINED" | "CANCELLED" | "COMPLETED";
+  | "REQUESTED"
+  | "APPROVED"
+  | "DECLINED"
+  | "CANCELLED"
+  | "COMPLETED"
+  | "RESCHEDULED";
 
 export type Recipient = {
   userId: string;
@@ -107,6 +112,23 @@ function buildMessage(
         subject: `Booking cancelled — ${when}`,
         body: `The ${when} booking (${ctx.parentName} / ${ctx.sitterName}) was cancelled. ${link}`,
       };
+    case "RESCHEDULED":
+      // Ri'aya moved the booking, usually after the family called. `when` is
+      // already the new time.
+      return ctx.audience === "PARENT"
+        ? {
+            subject: `Your booking with ${ctx.sitterName} is now ${when}`,
+            body:
+              `We've moved your booking with ${ctx.sitterName} to ${when} for ` +
+              `${ctx.durationHours}h. Total ${money(ctx.total)}. Details: ${link}`,
+          }
+        : {
+            subject: `Booking time changed — now ${when}`,
+            body:
+              `${ctx.parentName}'s booking${where} has moved to ${when} for ` +
+              `${ctx.durationHours}h. You'd earn ${money(ctx.sitterEarns)}. If ` +
+              `you can't make the new time, tell Ri'aya right away. ${link}`,
+          };
     case "COMPLETED":
       return ctx.audience === "SITTER"
         ? {

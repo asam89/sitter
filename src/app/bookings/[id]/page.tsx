@@ -27,6 +27,9 @@ import { hasServiceAddress, serviceAddress } from "@/lib/verification";
 import { InterviewCard } from "./InterviewCard";
 import { PaymentChoice } from "./PaymentChoice";
 import { ShiftCoverForm } from "./ShiftCoverForm";
+import { RescheduleForm } from "./RescheduleForm";
+import { rescheduleBooking } from "@/lib/reschedule-actions";
+import { isReschedulable, localInputValue } from "@/lib/reschedule";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { bookingStage } from "@/lib/status";
@@ -188,6 +191,22 @@ export default async function BookingPage({
           )}
         </dl>
       </Card>
+
+      {isAdmin && isReschedulable(booking) && !coverOpen && (
+        <Card>
+          <h2 className="font-semibold">Change time</h2>
+          <div className="mt-2">
+            <RescheduleForm
+              action={rescheduleBooking}
+              bookingId={booking.id}
+              currentStart={localInputValue(booking.dateTime)}
+              currentHours={booking.durationHours}
+              paid={!!booking.paidAt}
+              approved={booking.status === "APPROVED"}
+            />
+          </div>
+        </Card>
+      )}
 
       {isAdmin && (canOfferCover || latestCover) && (
         <Card>

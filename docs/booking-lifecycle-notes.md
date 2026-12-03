@@ -112,3 +112,27 @@ parents — this lifecycle does not change vetting/listing.
 3. The cancellation penalty policy (window + percent) — mechanism ships at
    24h / 0%; and whether a late-cancel charge should trigger a Stripe partial
    capture vs. be advisory only.
+
+## Changing a booking's time (Admin)
+
+An upcoming booking that is **Requested** or **Approved** can be moved from the
+**Change time** card on its page (`/bookings/<id>`, Admins only), for example
+when a family calls to start an hour later. Code: `src/lib/reschedule.ts` and
+`src/lib/reschedule-actions.ts`.
+
+- Two steps: **Review change** shows the old and new time, the old and new
+  total, and any clash with the sitter's other hours; **Confirm new time**
+  applies it.
+- Kept: parent, sitter, status, waiver, payment, the agreed hourly rate
+  (`listedRateSnapshot`) and the original rush-fee decision. Moving a booking
+  closer never adds a rush fee.
+- Re-priced from the new hours and current settings: base, extra-child,
+  late-night, overnight and platform fee.
+- A **paid** booking can only move if the total is unchanged; there is no
+  partial refund or top-up. Otherwise cancel and rebook.
+- The booking's availability block moves with it, and the pre-session reminders
+  are reset so they go out for the new time.
+- The parent and sitter are both notified (`RESCHEDULED`). An approved sitter
+  stays approved, so check they can make the new time before confirming.
+- Not available while the shift is offered to the sitter pool; withdraw the
+  offer first.
