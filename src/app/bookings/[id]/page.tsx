@@ -29,6 +29,8 @@ import { PaymentChoice } from "./PaymentChoice";
 import { ShiftCoverForm } from "./ShiftCoverForm";
 import { RescheduleForm } from "./RescheduleForm";
 import { TimeChangeDecision } from "./TimeChangeDecision";
+import { PaymentReminderButton } from "./PaymentReminderButton";
+import { sendPaymentReminder } from "@/lib/payment-reminder-actions";
 import {
   acceptTimeChange,
   declineTimeChange,
@@ -612,6 +614,17 @@ export default async function BookingPage({
                 The parent still has to accept the waiver before this booking
                 can be marked paid.
               </p>
+            )}
+            {booking.dateTime > new Date() && (
+              <PaymentReminderButton
+                send={sendPaymentReminder.bind(null, booking.id)}
+                parentName={booking.parent.name}
+                lastSent={
+                  booking.paymentReminderSentAt
+                    ? `${dt(booking.paymentReminderSentAt)} (${booking.paymentReminderCount} sent)`
+                    : null
+                }
+              />
             )}
           </div>
         )}

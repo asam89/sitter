@@ -150,3 +150,20 @@ What every move does:
   sitter re-posts them if free.
 - Resets the pre-session reminders for the new time and notifies the other
   side(s) (`RESCHEDULED`).
+
+## Payment reminders (Admin)
+
+An **approved, unpaid, upcoming** booking shows **Send payment reminder** under
+its payment status (`src/lib/payment-reminder-actions.ts`). It emails (and
+texts, where booking texts are enabled) the parent the time, sitter, number of
+children and total, worded for where they are:
+
+- Hasn't accepted the waiver or chosen how to pay: a link to the booking to
+  accept the waiver and pay by card or e-Transfer.
+- Chose e-Transfer and the money hasn't arrived: the amount, the e-Transfer
+  address from Business rules and the booking reference to put in the message.
+
+Each attempt is logged in `Notification`; the booking records the last send
+and a count, shown under the button. A second reminder within 30 minutes is
+refused so a double click or two Admins can't send it twice. Requested
+bookings don't show the button: the parent can't pay until the sitter approves.

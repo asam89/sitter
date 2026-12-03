@@ -584,6 +584,9 @@ model Booking {
   finalReminderSentAt      DateTime?
   // When the parent was asked for feedback after the session.
   feedbackRequestedAt      DateTime?
+  // Admin "Send payment reminder" on an approved, unpaid booking.
+  paymentReminderSentAt    DateTime?
+  paymentReminderCount     Int             @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
