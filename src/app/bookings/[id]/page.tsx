@@ -13,6 +13,9 @@ import {
   startCardPayment,
 } from "@/lib/actions";
 import { offerShiftCover, withdrawShiftCover } from "@/lib/shift-cover-actions";
+import { changeBooking } from "@/lib/booking-change-actions";
+import { availabilitySpan, canChangeBooking } from "@/lib/booking-change";
+import { firstName } from "@/lib/public-sitter";
 import {
   COVERABLE_STATUSES,
   coverPoolSitters,
@@ -24,6 +27,7 @@ import { getActiveTerms } from "@/lib/terms";
 import { REFUND_TIER_LABEL, refundPolicyLines } from "@/lib/cancellation";
 import { readBookingMedical } from "@/lib/child-medical";
 import { hasServiceAddress, serviceAddress } from "@/lib/verification";
+import { ChangeBookingForm } from "./ChangeBookingForm";
 import { InterviewCard } from "./InterviewCard";
 import { PaymentChoice } from "./PaymentChoice";
 import { ShiftCoverForm } from "./ShiftCoverForm";
@@ -40,7 +44,12 @@ export const dynamic = "force-dynamic";
 // Default suggestion for an intro call: ~24h before the session, as a local
 // datetime-local value (the app runs in America/Toronto).
 function interviewSuggestion(start: Date): string {
-  const d = new Date(start.getTime() - 24 * 3600 * 1000);
+  return localInputValue(new Date(start.getTime() - 24 * 3600 * 1000));
+}
+
+// A Date as a datetime-local value. The app runs in America/Toronto, so the
+// server's local time is the family's.
+function localInputValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
@@ -112,6 +121,25 @@ export default async function BookingPage({
       : [];
 
   const messagingOpen = !["CANCELLED", "DECLINED"].includes(booking.status);
+
+  // Parent or Admin can move or resize an unpaid booking inside the sitter's
+  // published hours; once it's paid, a change goes through Ri'aya.
+  const canChange = (isParent || isAdmin) && canChangeBooking(booking);
+  const changeSpan = canChange
+    ? await availabilitySpan(prisma, booking.availabilitySlot)
+    : null;
+  const changePricingNote =
+    `The total is recalculated when you save: ` +
+    `${money(booking.listedRateSnapshot)}/hr` +
+    (settings.extraChildFeeAmount > 0
+      ? `, plus ${money(settings.extraChildFeeAmount)} for each child after the first`
+      : "") +
+    `, and Ri'aya's fee.`;
+  const paidChangeNote =
+    isParent &&
+    !!booking.paidAt &&
+    ["APPROVED", "IN_PROGRESS"].includes(booking.status) &&
+    booking.dateTime > new Date();
 
   // Health details: the parent who entered them, and the assigned sitter once
   // the booking is paid. Admins never see them.
@@ -553,6 +581,34 @@ export default async function BookingPage({
               In progress — Ri&apos;aya will confirm completion.
             </p>
           )}
+
+        {canChange && changeSpan && (
+          <details className="rounded-lg border border-slate-200 p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              Change the time or children
+            </summary>
+            <ChangeBookingForm
+              action={changeBooking}
+              bookingId={booking.id}
+              startTime={localInputValue(booking.dateTime)}
+              durationHours={booking.durationHours}
+              numberOfChildren={booking.numberOfChildren}
+              childrenAgeRange={booking.childrenAgeRange}
+              minHours={settings.minBookingHours}
+              availableFrom={dt(changeSpan.start)}
+              availableUntil={dt(changeSpan.end)}
+              sitterName={firstName(booking.sitter.name)}
+              pricingNote={changePricingNote}
+            />
+          </details>
+        )}
+        {paidChangeNote && (
+          <p className="text-sm text-slate-600">
+            Need to change the time or number of children? This booking is
+            paid, so please contact Ri&apos;aya and we&apos;ll update it for
+            you.
+          </p>
+        )}
 
         {/* Cancel — available until the job completes */}
         {["REQUESTED", "APPROVED", "IN_PROGRESS"].includes(booking.status) && (

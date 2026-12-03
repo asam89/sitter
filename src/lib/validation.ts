@@ -177,6 +177,35 @@ export const bookingRequestSchema = z.object({
     }),
 });
 
+// Parent or Admin changing an unpaid booking. The real hour floor is
+// BusinessSettings.minBookingHours, enforced in the action.
+export const bookingChangeSchema = z.object({
+  bookingId: z.string().min(1),
+  startTime: z.string().min(1, "Choose a date and start time."),
+  durationHours: z.coerce
+    .number()
+    .int("Choose a whole number of hours.")
+    .min(1, "Bookings are at least 1 hour.")
+    .max(12, "Bookings can be up to 12 hours."),
+  childrenAgeRange: z.string().trim().min(1, "Enter the children's ages.").max(40),
+  numberOfChildren: z.coerce.number().int().min(1).max(10),
+});
+
+// Parent changing an open request before a sitter picks it up. The waiver was
+// accepted when the request was posted, so it isn't asked again.
+export const requestChangeSchema = z.object({
+  requestId: z.string().min(1),
+  startTime: z.string().min(1, "Choose a date and start time."),
+  durationHours: z.coerce
+    .number()
+    .int("Choose a whole number of hours.")
+    .min(1, "Bookings are at least 1 hour.")
+    .max(12, "Requests can be up to 12 hours."),
+  childrenAgeRange: z.string().trim().min(1, "Enter the children's ages.").max(40),
+  numberOfChildren: z.coerce.number().int().min(1).max(10),
+  notes: z.string().max(1000).optional().or(z.literal("")),
+});
+
 // Admin entering a booking on a parent's behalf. No waiver field: the parent
 // accepts the waiver themselves before paying.
 export const adminBookingSchema = z.object({
