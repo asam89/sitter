@@ -79,6 +79,34 @@ A **paid** booking cancelled within the window incurs
 but never charges. Actual money movement (partial capture / refund) is a follow-up
 once the business confirms a penalty policy.
 
+## Changing a booking or request
+
+Parents and Admins can change the **start time, length, number of children
+and children's ages** of a booking from its page ("Change the time or
+children"), and parents can change an **open request** from their dashboard
+("Change") until a sitter picks it up. Code: `src/lib/booking-change.ts`,
+`src/lib/booking-change-actions.ts`.
+
+- **Only unpaid, not-yet-started bookings** (`REQUESTED` or `APPROVED`,
+  `paidAt` null). A paid booking shows the parent a "contact Ri'aya" note;
+  charging more or partly refunding a card is still done by hand.
+- **Inside the sitter's published hours.** The new time must fit inside the
+  booked block plus any `OPEN` blocks of the same sitter that touch it
+  end-to-end. Those are absorbed, the booked block moves, and leftover hours
+  become `OPEN` blocks again. Because the sitter published every one of those
+  hours, an `APPROVED` booking stays approved; the sitter is told, not asked.
+- **Re-priced** at the booking's own `listedRateSnapshot` (the rate the sitter
+  accepted never moves) with today's fee settings. The rush fee is kept as it
+  was unless the start time changes.
+- **Card payment in progress:** if a Stripe PaymentIntent exists, its amount is
+  updated first; if Stripe refuses (payment processing or done) the change is
+  refused.
+- **Notifications:** parent and sitter both get the old and new details
+  (`notifyBookingChanged`). Admin changes are written to `AdminAuditLog`.
+- **Not covered yet:** moving outside the sitter's hours, changing a paid
+  booking, and adding health details for an extra child (they're entered only
+  when booking or requesting).
+
 ## Reviews
 
 Two-way `Review` model (`rating` 1–5 + optional comment), one per author per

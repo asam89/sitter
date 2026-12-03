@@ -184,6 +184,12 @@ export default async function ParentDashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge color="amber">OPEN REQUEST</Badge>
+                    <ButtonLink
+                      href={`/parent/requests/${r.id}/edit`}
+                      variant="secondary"
+                    >
+                      Change
+                    </ButtonLink>
                     <ActionButton
                       action={cancelBookingRequest.bind(null, r.id)}
                       variant="secondary"

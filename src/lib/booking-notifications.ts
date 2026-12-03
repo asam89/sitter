@@ -18,7 +18,7 @@ import {
   getWhatsappProvider,
   type NotificationMessage,
 } from "@/lib/notifications";
-import { dt, money } from "@/lib/format";
+import { dt, money, time } from "@/lib/format";
 import { sitterPayout } from "@/lib/pricing";
 
 export type Channel = "EMAIL" | "SMS" | "WHATSAPP";
@@ -313,5 +313,91 @@ export async function notifyBookingParties(
             phone: booking.parent.phone,
           };
     await notifyBookingEvent(event, { ...base, audience, recipient });
+  }
+}
+
+// What a booking looked like before a change, for the "was" half of the message.
+export type BookingBefore = {
+  when: Date;
+  durationHours: number;
+  numberOfChildren: number;
+  total: number;
+  sitterEarns: number;
+};
+
+function changeLine(
+  when: Date,
+  hours: number,
+  children: number,
+): string {
+  const end = new Date(when.getTime() + hours * 3600 * 1000);
+  return (
+    `${dt(when)} to ${time(end)} (${hours}h), ` +
+    `${children} ${children === 1 ? "child" : "children"}`
+  );
+}
+
+// Tells both the parent and the sitter that a booking's time or children
+// changed, with the old and new details side by side. Best-effort like every
+// notification here: a delivery failure never undoes the change.
+export async function notifyBookingChanged(
+  booking: BookingForNotify & { numberOfChildren: number },
+  before: BookingBefore,
+  settings: BusinessSettings,
+): Promise<void> {
+  const link = appUrl(`/bookings/${booking.id}`);
+  const now = changeLine(
+    booking.dateTime,
+    booking.durationHours,
+    booking.numberOfChildren,
+  );
+  const was = changeLine(
+    before.when,
+    before.durationHours,
+    before.numberOfChildren,
+  );
+  const messages: Array<{ recipient: Recipient; message: NotificationMessage }> =
+    [
+      {
+        recipient: {
+          userId: booking.parentId,
+          email: booking.parent.email,
+          phone: booking.parent.phone,
+        },
+        message: {
+          subject: `Your booking with ${booking.sitter.name} was updated`,
+          body:
+            `Your booking with ${booking.sitter.name} is now ${now} ` +
+            `(was ${was}). New total ${money(booking.totalAmount)} ` +
+            `(was ${money(before.total)}). Details: ${link}`,
+        },
+      },
+      {
+        recipient: {
+          userId: booking.sitterId,
+          email: booking.sitter.email,
+          phone: booking.sitter.phone,
+        },
+        message: {
+          subject: `Booking changed — ${dt(booking.dateTime)}`,
+          body:
+            `${booking.parent.name}'s booking is now ${now} (was ${was}). ` +
+            `You'd earn ${money(sitterPayout(booking))} ` +
+            `(was ${money(before.sitterEarns)}). Any hours no longer booked ` +
+            `are open again on your schedule. Details: ${link}`,
+        },
+      },
+    ];
+  for (const m of messages) {
+    try {
+      await deliverBookingMessage({
+        bookingId: booking.id,
+        settings,
+        recipient: m.recipient,
+        message: m.message,
+      });
+    } catch (e) {
+      console.error(`[notify] booking change ${booking.id}: ${String(e)}`);
+    }
   }
 }
