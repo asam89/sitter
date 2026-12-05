@@ -4,7 +4,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { Badge, ButtonLink, Card } from "@/components/ui";
 import { moneyHr } from "@/lib/format";
-import { effectiveRate } from "@/lib/pricing";
+import { effectiveRate, familyHourlyRate } from "@/lib/pricing";
 import { CHECK_TYPE_LABEL, screeningState } from "@/lib/screening";
 import { getBusinessSettings } from "@/lib/settings";
 import { supportEmail } from "@/lib/booking-reminders";
@@ -160,7 +160,7 @@ export default async function SitterPublicProfile({
           {since}
         </p>
         <p className="mt-2 text-lg font-semibold text-brand-ink">
-          {moneyHr(effectiveRate(sp))}
+          {moneyHr(familyHourlyRate(effectiveRate(sp), settings))}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Badge color="green">Interviewed by Ri&apos;aya</Badge>

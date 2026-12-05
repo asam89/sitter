@@ -34,7 +34,8 @@ import { ShiftCoverForm } from "./ShiftCoverForm";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { bookingStage } from "@/lib/status";
-import { bookingRef, dt, money } from "@/lib/format";
+import { bookingRef, dt, money, moneyHr } from "@/lib/format";
+import { familyBaseAmount, familyHourlyRate } from "@/lib/pricing";
 import { Chat } from "./Chat";
 import { ReportForm } from "./ReportForm";
 import { ReviewForm } from "./ReviewForm";
@@ -130,11 +131,11 @@ export default async function BookingPage({
     : null;
   const changePricingNote =
     `The total is recalculated when you save: ` +
-    `${money(booking.listedRateSnapshot)}/hr` +
+    `${moneyHr(familyHourlyRate(booking.listedRateSnapshot, settings))}` +
     (settings.extraChildFeeAmount > 0
       ? `, plus ${money(settings.extraChildFeeAmount)} for each child after the first`
       : "") +
-    `, and Ri'aya's fee.`;
+    ".";
   const paidChangeNote =
     isParent &&
     !!booking.paidAt &&
@@ -383,12 +384,24 @@ export default async function BookingPage({
       <Card>
         <h2 className="font-semibold">Pricing</h2>
         <dl className="mt-3 space-y-1.5 text-sm">
+          {/* Families see one all-in babysitting line; Ri'aya's share is
+              only itemised for Admin. Sitters see their own rate. */}
           <div className="flex justify-between">
             <span className="text-slate-600">
-              Sitter&apos;s rate {money(booking.listedRateSnapshot)}/hr ×{" "}
-              {booking.durationHours}h
+              {isAdmin || isSitter
+                ? `Sitter's rate ${moneyHr(booking.listedRateSnapshot)} × ${booking.durationHours}h`
+                : `Babysitting, ${booking.durationHours} hours`}
             </span>
-            <span>{money(booking.baseAmount)}</span>
+            <span>
+              {money(
+                isAdmin || isSitter
+                  ? booking.baseAmount
+                  : familyBaseAmount({
+                      base: booking.baseAmount,
+                      platformFee: booking.platformFeeAmount,
+                    }),
+              )}
+            </span>
           </div>
           {booking.rushFeeAmount > 0 && (
             <div className="flex justify-between text-amber-700">
@@ -416,10 +429,12 @@ export default async function BookingPage({
               <span>{money(booking.overnightFeeAmount)}</span>
             </div>
           )}
-          <div className="flex justify-between">
-            <span className="text-slate-600">Ri&apos;aya fee</span>
-            <span>{money(booking.platformFeeAmount)}</span>
-          </div>
+          {isAdmin && (
+            <div className="flex justify-between">
+              <span className="text-slate-600">Ri&apos;aya fee</span>
+              <span>{money(booking.platformFeeAmount)}</span>
+            </div>
+          )}
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 font-semibold">
             <span>{isSitter ? "You earn" : "Total"}</span>
             <span>

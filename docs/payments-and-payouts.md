@@ -62,6 +62,20 @@ that gap is visible before a transfer fails.
 e-Transfer is unchanged: it records an intention only, and an Admin marks the
 booking paid when the money arrives.
 
+However it's paid, the family and the sitter are both emailed that the booking
+is paid and confirmed (the `PAID` notification).
+
+### All-in prices for families
+
+Families never see Ri'aya's fee as its own line. Wherever a family sees a rate
+(sitter lists, the schedule, public profiles, the request page) it is
+`familyHourlyRate()`: the sitter's rate with the percentage fee folded in
+($25/hr at 15% shows as $28.75/hr). Quotes and the booking page show one
+"Babysitting" line (`familyBaseAmount()` = base + fee), then any add-ons
+(rush, extra children, late night, overnight), then the total. Nothing changes
+in what is stored or charged: `platformFeeAmount` is still recorded and the fee
+line is still shown to Admin. Sitters see their own rate and what they earn.
+
 ## What we store
 
 Stored: the Stripe PaymentIntent id, the paid timestamp, the payment method, the

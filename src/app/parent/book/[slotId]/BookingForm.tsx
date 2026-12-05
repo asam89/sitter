@@ -6,18 +6,19 @@ import { Card, buttonClass } from "@/components/ui";
 import { ChildMedicalFields } from "@/components/ChildMedicalFields";
 import { ServiceAddressFields } from "@/components/ServiceAddressFields";
 import type { BookingFormState } from "@/lib/actions";
-import { money } from "@/lib/format";
+import { money, moneyHr } from "@/lib/format";
 
 export type StartOption = { iso: string; label: string; maxHours: number };
 
 export type Quote = {
   endLabel: string;
-  listedRate: number;
-  base: number;
+  // All-in for families: the sitter's time with Ri'aya's fee folded in.
+  // The fee itself is never sent to the browser.
+  familyRate: number;
+  babysitting: number;
   rushFee: number;
   lateNightFee: number;
   overnightFee: number;
-  platformFee: number;
   total: number;
   isLastMinute: boolean;
 };
@@ -26,7 +27,6 @@ export type FeeLabels = {
   rushLabel: string;
   lateNightLabel: string;
   overnightLabel: string;
-  platformLabel: string;
   extraChildFee: number;
   lastMinuteThresholdHours: number;
 };
@@ -113,8 +113,8 @@ export function BookingForm({
             </p>
             <dl className="mt-2 space-y-1 text-sm">
               <Row
-                label={`Sitter's rate — ${money(quote.listedRate)}/hr × ${chosenHours}h`}
-                value={money(quote.base)}
+                label={`Babysitting — ${moneyHr(quote.familyRate)} × ${chosenHours}h`}
+                value={money(quote.babysitting)}
               />
               {quote.rushFee > 0 && (
                 <Row
@@ -134,7 +134,6 @@ export function BookingForm({
                   value={money(extraChildren)}
                 />
               )}
-              <Row label={fees.platformLabel} value={money(quote.platformFee)} />
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 font-semibold">
                 <span>Total</span>
                 <span>{money(quote.total + extraChildren)}</span>

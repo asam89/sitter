@@ -7,18 +7,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// Ri'aya presents itself as a community connector: it brings families and
+// trusted carers in the same community together, rather than selling care.
 const PILLARS = [
   {
-    title: "Every sitter is agency-vetted",
-    body: "The Ri'aya team manually reviews every applicant and hand-picks who is listed. The trust layer is us — not anonymous reviews or peer endorsements.",
+    title: "Neighbours you can trust",
+    body: "Every sitter is interviewed by our team and holds a current vulnerable-sector check before they're listed. The trust comes from people who know the community.",
   },
   {
-    title: "A scheduling tool, not a marketplace",
-    body: "Log in, see real availability from currently-listed sitters, and book the slot you want directly. No browsing feeds, no back-and-forth messaging to get started.",
+    title: "Families and carers, connected directly",
+    body: "See real availability from sitters near you and book the hours you need. No browsing feeds, no back-and-forth to get started.",
   },
   {
-    title: "Transparent pricing, rush fees disclosed",
-    body: "You see the listed rate before you book. Last-minute bookings carry a clearly-itemised rush fee — never folded silently into the total.",
+    title: "One clear price",
+    body: "Each sitter's hourly rate is shown all-in before you book. Only session add-ons, like short notice or extra children, are listed separately.",
   },
 ];
 
@@ -45,12 +47,12 @@ export default async function Home() {
         />
         <div className="relative px-8 py-14">
           <h1 className="max-w-md text-4xl font-bold leading-tight sm:text-5xl">
-            Vetted babysitters, booked with peace of mind.
+            Trusted care, from within your community.
           </h1>
           <p className="mt-4 max-w-md text-lg text-brand-blue-light">
-            Ri&apos;aya Babysitters vets and lists every sitter. Log in, see
-            who&apos;s available, and book directly — with a liability waiver and
-            clear pricing on every booking.
+            Ri&apos;aya is here to connect people in our communities: families
+            who need a hand, and caring neighbours ready to give one. Every
+            sitter is vetted by our team, and you book them directly.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {session?.user ? (
@@ -106,6 +108,31 @@ export default async function Home() {
         ))}
       </section>
 
+      {/* Teaser for the next service. Sign-ups are tagged with their own
+          source so Admin can see who's waiting for elder care. */}
+      <section
+        id="elder-care"
+        className="relative overflow-hidden rounded-2xl border-2 border-brand-coral/40 bg-brand-cream p-6 sm:p-8"
+      >
+        <span className="inline-block rounded-full bg-brand-coral px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+          Coming soon
+        </span>
+        <h2 className="mt-3 text-2xl font-bold text-brand-ink sm:text-3xl">
+          Ri&apos;aya Elder Care
+        </h2>
+        <p className="mt-2 max-w-2xl text-brand-teal">
+          The same community-first care, for the elders in our lives.
+          Companionship, a hand around the home, and check-in visits from
+          vetted people in your own community. We&apos;re building it now.
+        </p>
+        <p className="mt-4 text-sm font-semibold text-brand-ink">
+          Be the first to know when it opens.
+        </p>
+        <div className="mt-2 max-w-md">
+          <NewsletterSignup source="elder-care-waitlist" />
+        </div>
+      </section>
+
       <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-brand-teal/10 bg-white p-6 md:flex-row md:items-center">
         <div>
           <h3 className="text-lg font-semibold text-brand-ink">
@@ -139,8 +166,8 @@ export default async function Home() {
       </section>
 
       <section className="rounded-xl border border-brand-teal/10 bg-white p-6 text-sm text-brand-teal-light">
-        Ri&apos;aya Babysitters vets and lists babysitters as a scheduling
-        service. Sitters are independent contractors, not Ri&apos;aya employees,
+        Ri&apos;aya is a community platform that connects families with
+        babysitters it has vetted. Sitters are independent contractors, not Ri&apos;aya employees,
         and vetting/listing is not a guarantee of conduct. We never collect a
         child&apos;s full legal name or photo.
       </section>

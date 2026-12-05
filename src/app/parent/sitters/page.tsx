@@ -9,7 +9,8 @@ import {
   PageTitle,
 } from "@/components/ui";
 import { moneyHr } from "@/lib/format";
-import { effectiveRate } from "@/lib/pricing";
+import { effectiveRate, familyHourlyRate } from "@/lib/pricing";
+import { getBusinessSettings } from "@/lib/settings";
 import { sittersWithCurrentVsc } from "@/lib/screening";
 import { firstName, sitterSharePath } from "@/lib/public-sitter";
 
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ParentSitterProfiles() {
   await requireRole("PARENT", "ADMIN");
+  const settings = await getBusinessSettings();
   const sitters = await prisma.sitterProfile.findMany({
     where: { isListed: true, user: { suspended: false } },
     orderBy: { vettedAt: "asc" },
@@ -69,7 +71,7 @@ export default async function ParentSitterProfiles() {
                       {s.user.name}
                     </p>
                     <p className="text-sm text-brand-teal-light">
-                      {moneyHr(effectiveRate(s))}
+                      {moneyHr(familyHourlyRate(effectiveRate(s), settings))}
                       {s.city ? ` · ${s.city}` : ""}
                       {s.age !== null ? ` · ${s.age} years old` : ""}
                     </p>

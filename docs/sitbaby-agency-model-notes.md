@@ -79,7 +79,9 @@ The rush fee is always shown as its own line item before the parent confirms.
 ## Payments (Stripe Connect Express — test/mock)
 
 - Sitters onboard a Stripe Connect Express account ("Connect payouts").
-- Parent is charged listed rate × duration + rush fee + platform fee.
+- Parent is charged listed rate × duration + rush fee + platform fee. The
+  platform fee is folded into the hourly rate families see, never itemised to
+  them (see payments-and-payouts.md, "All-in prices for families").
 - Funds are conceptually held until the booking is marked **completed**, at which
   point the sitter payout (base + rush) is transferred and `payoutReleasedAt`
   is set.

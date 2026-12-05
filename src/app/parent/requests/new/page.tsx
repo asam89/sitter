@@ -10,7 +10,7 @@ import { getActiveTerms } from "@/lib/terms";
 import { createBookingRequest } from "@/lib/actions";
 import { Card, PageTitle } from "@/components/ui";
 import { moneyHr } from "@/lib/format";
-import { effectiveRate } from "@/lib/pricing";
+import { effectiveRate, familyHourlyRate } from "@/lib/pricing";
 import { refundPolicyLines } from "@/lib/cancellation";
 import { RequestForm } from "./RequestForm";
 
@@ -42,7 +42,9 @@ export default async function NewRequestPage() {
   ]);
   // Sitters set their own rates, so the range comes from the effective rate of
   // each listed sitter rather than a single admin-set number.
-  const effectiveRates = rates.map(effectiveRate);
+  const effectiveRates = rates.map((r) =>
+    familyHourlyRate(effectiveRate(r), settings),
+  );
   const minRate = effectiveRates.length ? Math.min(...effectiveRates) : null;
   const maxRate = effectiveRates.length ? Math.max(...effectiveRates) : null;
 
@@ -70,8 +72,8 @@ export default async function NewRequestPage() {
           {minRate === null || maxRate === null
             ? "Each sitter sets their own rate, so your total is confirmed once a sitter picks up your request."
             : minRate === maxRate
-              ? `Sitters' rates are ${moneyHr(minRate)}; your itemised total (plus Ri'aya's fee) is confirmed once a sitter picks up your request.`
-              : `Sitters' rates currently range ${moneyHr(minRate)}–${moneyHr(maxRate)}; your itemised total (plus Ri'aya's fee) is confirmed once one picks up your request.`}{" "}
+              ? `Sitters' rates are ${moneyHr(minRate)}; your total is confirmed once a sitter picks up your request.`
+              : `Sitters' rates currently range ${moneyHr(minRate)}–${moneyHr(maxRate)}; your total is confirmed once one picks up your request.`}{" "}
           Requests starting within {settings.lastMinuteThresholdHours}h also
           carry the last-minute rush fee, and bookings are a minimum of{" "}
           {settings.minBookingHours} hours.

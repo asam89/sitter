@@ -20,6 +20,7 @@ import {
 } from "@/lib/notifications";
 import { dt, money, time } from "@/lib/format";
 import { sitterPayout } from "@/lib/pricing";
+import { getBusinessSettings } from "@/lib/settings";
 
 export type Channel = "EMAIL" | "SMS" | "WHATSAPP";
 
@@ -34,7 +35,12 @@ export function appUrl(path: string): string {
 }
 
 export type BookingEvent =
-  "REQUESTED" | "APPROVED" | "DECLINED" | "CANCELLED" | "COMPLETED";
+  | "REQUESTED"
+  | "APPROVED"
+  | "PAID"
+  | "DECLINED"
+  | "CANCELLED"
+  | "COMPLETED";
 
 export type Recipient = {
   userId: string;
@@ -94,6 +100,26 @@ function buildMessage(
             body:
               `You approved ${ctx.parentName}'s booking on ${when}. The full ` +
               `service address is now on the booking page: ${link}`,
+          };
+    // Payment is the moment a booking is actually confirmed, so both sides
+    // hear about it, whether the card went through or Admin recorded an
+    // e-Transfer.
+    case "PAID":
+      return ctx.audience === "PARENT"
+        ? {
+            subject: `You're confirmed with ${ctx.sitterName} — ${when}`,
+            body:
+              `Thank you! We've received your payment of ${money(ctx.total)}, ` +
+              `and your booking with ${ctx.sitterName} on ${when} ` +
+              `(${ctx.durationHours}h) is confirmed. Details: ${link}`,
+          }
+        : {
+            subject: `Booking paid and confirmed — ${when}`,
+            body:
+              `${ctx.parentName} has paid for ${when} (${ctx.durationHours}h), ` +
+              `so the booking is confirmed. You'll earn ` +
+              `${money(ctx.sitterEarns)}. The address and family notes are on ` +
+              `the booking page: ${link}`,
           };
     case "DECLINED":
       return {
@@ -313,6 +339,26 @@ export async function notifyBookingParties(
             phone: booking.parent.phone,
           };
     await notifyBookingEvent(event, { ...base, audience, recipient });
+  }
+}
+
+// Tell the family and the sitter that a booking is paid and confirmed. Called
+// from every place a booking becomes paid (card success, webhook, Admin
+// recording an e-Transfer). Never throws: the payment is already recorded and
+// a delivery problem must not surface as a payment error.
+export async function notifyBookingPaid(bookingId: string): Promise<void> {
+  try {
+    const [booking, settings] = await Promise.all([
+      prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: bookingNotifyInclude,
+      }),
+      getBusinessSettings(),
+    ]);
+    if (!booking || !settings) return;
+    await notifyBookingParties("PAID", ["PARENT", "SITTER"], booking, settings);
+  } catch (e) {
+    console.error(`[notify] booking paid ${bookingId}: ${String(e)}`);
   }
 }
 

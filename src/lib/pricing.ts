@@ -41,6 +41,26 @@ export function effectiveRate(
   return profile.baseRate ?? profile.listedPayRate;
 }
 
+// The hourly rate a family sees. Families are quoted all-in prices: Ri'aya's
+// percentage fee is folded into the sitter's rate rather than shown as its own
+// line, so what goes to Ri'aya isn't itemised to families. A flat per-booking
+// fee can't be spread per hour, so it is folded into the booking line instead
+// (see familyBaseAmount) and the hourly rate shown is the sitter's own.
+export function familyHourlyRate(
+  rate: number,
+  settings: Pick<BusinessSettings, "platformFeeType" | "platformFeeAmount">,
+): number {
+  if (settings.platformFeeType !== "PERCENT") return rate;
+  return Math.round(rate * (100 + settings.platformFeeAmount)) / 100;
+}
+
+// The single "babysitting" line a family sees on a quote or booking: the
+// sitter's time plus Ri'aya's fee. Surcharges stay itemised because they are
+// about the session itself (short notice, more children, late hours).
+export function familyBaseAmount(p: { base: number; platformFee: number }) {
+  return p.base + p.platformFee;
+}
+
 // Does a session touch an hour-of-day window? Windows may wrap midnight
 // (e.g. 22:00–06:00), so membership is tested per hour rather than by range
 // comparison. The app runs in America/Toronto, so local hours are the
