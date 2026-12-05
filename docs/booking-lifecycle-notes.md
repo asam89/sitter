@@ -58,8 +58,13 @@ Admin-only reference data and is never surfaced to parents or used as a price.
   The full service address is released on approval and only ever through the
   authenticated booking page — never in a notification or a URL.
 
-Events sent: `REQUESTED` (→ sitter), `APPROVED` (→ both), `DECLINED` (→ parent),
-`COMPLETED` (→ both), `CANCELLED` (→ both).
+Events sent: `REQUESTED` (→ sitter), `APPROVED` (→ both), `PAID` (→ both),
+`DECLINED` (→ parent), `COMPLETED` (→ both), `CANCELLED` (→ both).
+
+`PAID` is the "you're confirmed" message. `notifyBookingPaid()` is called from
+every place a booking becomes paid: `markCardPaid` (browser and Stripe
+webhook; the update is guarded on `paidAt: null` so only the first sends it),
+`adminMarkBookingPaid` (e-Transfer / cash), and mock-mode card payments.
 
 ## Completion confirmer (configurable)
 

@@ -5,9 +5,9 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 
 export const SITE_NAME = "Ri'aya Babysitters";
-export const SITE_TAGLINE = "Vetted babysitters, booked with peace of mind";
+export const SITE_TAGLINE = "Trusted care, from within your community";
 export const SITE_DESCRIPTION =
-  "Every Ri'aya babysitter is interviewed by our team and holds a current vulnerable-sector check. See real availability and book directly.";
+  "Ri'aya connects families with trusted babysitters from their own community. Every sitter is interviewed by our team and holds a current vulnerable-sector check.";
 export const OG_IMAGE_PATH = "/brand/og-image.png";
 
 // Public, indexable routes. Everything under /admin, /parent, /sitter,

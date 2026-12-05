@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { setMyRate } from "@/lib/actions";
-import { effectiveRate, sitterPayout } from "@/lib/pricing";
+import { effectiveRate, familyHourlyRate, sitterPayout } from "@/lib/pricing";
+import { getBusinessSettings } from "@/lib/settings";
 import {
   Badge,
   ButtonLink,
@@ -25,14 +26,20 @@ import { openShiftCoverCount } from "@/lib/shift-covers";
 
 export const dynamic = "force-dynamic";
 
-export default async function SitterDashboard() {
+export default async function SitterDashboard({
+  searchParams,
+}: {
+  searchParams: { rate?: string };
+}) {
   const user = await requireRole("SITTER");
-  const [application, profile] = await Promise.all([
+  const rateSaved = searchParams.rate === "saved";
+  const [application, profile, settings] = await Promise.all([
     prisma.sitterApplication.findUnique({ where: { userId: user.id } }),
     prisma.sitterProfile.findUnique({
       where: { userId: user.id },
       include: { slots: { where: { status: "OPEN" } } },
     }),
+    getBusinessSettings(),
   ]);
   // Requests from families for times nobody has posted availability for; any
   // listed sitter can pick these up.
@@ -166,6 +173,26 @@ export default async function SitterDashboard() {
                   ? `. Your application proposed ${moneyHr(application.targetPayRate)}.`
                   : "."}
               </p>
+              {/* A sitter who never saved a rate is booked at the starting
+                  rate Ri'aya set when listing her, which may not be what she
+                  asked for. Ask her to check it until she saves one. */}
+              {profile.baseRate === null && !rateSaved && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  Please check your rate. You&apos;re being booked at
+                  Ri&apos;aya&apos;s starting rate of{" "}
+                  {moneyHr(effectiveRate(profile))} until you save your own.
+                  Enter the hourly rate you want and press Save rate.
+                </p>
+              )}
+              {rateSaved && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+                >
+                  Saved. New bookings use {moneyHr(effectiveRate(profile))};
+                  bookings already made keep their agreed price.
+                </p>
+              )}
               {/* Sitters price their own time; confirmed bookings keep the
                   rate they were quoted at. */}
               <form action={setMyRate} className="mt-3 flex items-end gap-2">
@@ -186,8 +213,11 @@ export default async function SitterDashboard() {
                 </button>
               </form>
               <p className="mt-1 text-xs text-slate-500">
-                Ri&apos;aya&apos;s fee is added on top for the family, so you
-                keep your full rate. Existing bookings keep their agreed price.
+                You keep your full rate. Families see{" "}
+                {moneyHr(familyHourlyRate(effectiveRate(profile), settings))},
+                which includes Ri&apos;aya&apos;s fee, plus any add-ons for
+                short notice or extra children (those go to you). Existing
+                bookings keep their agreed price.
               </p>
             </div>
             <Badge color={profile.isListed ? "green" : "amber"}>

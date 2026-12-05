@@ -2,8 +2,10 @@ export function money(n: number): string {
   return `$${n.toFixed(0)}`;
 }
 
+// Hourly rates can carry cents once Ri'aya's percentage is folded in for
+// families ($28.75/hr); whole-dollar rates stay "$25/hr".
 export function moneyHr(n: number): string {
-  return `${money(n)}/hr`;
+  return Number.isInteger(n) ? `${money(n)}/hr` : `$${n.toFixed(2)}/hr`;
 }
 
 // Human-quotable booking reference, e.g. RB-000042.

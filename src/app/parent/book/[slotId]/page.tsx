@@ -7,7 +7,13 @@ import {
 } from "@/lib/verification";
 import { getBusinessSettings } from "@/lib/settings";
 import { getActiveTerms } from "@/lib/terms";
-import { computePrice, effectiveRate, isLastMinute } from "@/lib/pricing";
+import {
+  computePrice,
+  effectiveRate,
+  familyBaseAmount,
+  familyHourlyRate,
+  isLastMinute,
+} from "@/lib/pricing";
 import { refundPolicyLines } from "@/lib/cancellation";
 import { createBooking } from "@/lib/actions";
 import {
@@ -64,12 +70,11 @@ export default async function BookSlotPage({
       const p = computePrice(rate, h, lastMinute, settings, at, 1);
       quotes[`${start.iso}|${h}`] = {
         endLabel: time(new Date(at.getTime() + h * 3600 * 1000)),
-        listedRate: p.listedRate,
-        base: p.base,
+        familyRate: familyHourlyRate(rate, settings),
+        babysitting: familyBaseAmount(p),
         rushFee: p.rushFee,
         lateNightFee: p.lateNightFee,
         overnightFee: p.overnightFee,
-        platformFee: p.platformFee,
         total: p.total,
         isLastMinute: lastMinute,
       };
@@ -113,12 +118,11 @@ export default async function BookSlotPage({
           minHours={settings.minBookingHours}
           fees={{
             rushLabel:
-              settings.rushFeeType === "PERCENT"
-                ? `Last-minute rush fee (${settings.rushFeeAmount}%)`
-                : "Last-minute rush fee",
+              // No percentage: it's of the sitter's own time, which a
+              // family doesn't see on its own.
+              "Last-minute rush fee",
             lateNightLabel: `Late-night fee (${settings.lateNightStartHour}:00–${settings.lateNightEndHour}:00)`,
             overnightLabel: `Overnight fee (${settings.overnightStartHour}:00–${settings.overnightEndHour}:00)`,
-            platformLabel: `Ri'aya fee${settings.platformFeeType === "PERCENT" ? ` (${settings.platformFeeAmount}%)` : ""}`,
             extraChildFee: settings.extraChildFeeAmount,
             lastMinuteThresholdHours: settings.lastMinuteThresholdHours,
           }}

@@ -55,13 +55,11 @@ export default async function PoliciesPage() {
     getActiveTerms(),
   ]);
 
-  const feeLine = (type: "PERCENT" | "FLAT", amount: number) =>
-    type === "PERCENT" ? `${amount}%` : money(amount);
-
   const pricing = [
-    `Every sitter's hourly rate is shown before you book, and you pay for a minimum of ${s.minBookingHours} hour(s).`,
-    `Ri'aya's service fee is ${feeLine(s.platformFeeType, s.platformFeeAmount)}, added on top of the sitter's rate so the sitter keeps their full rate.`,
-    `Bookings starting within ${s.lastMinuteThresholdHours}h carry a short-notice fee of ${feeLine(s.rushFeeType, s.rushFeeAmount)}, which goes to the sitter.`,
+    // Families are quoted all-in: the hourly rate shown already includes
+    // what it costs to run Ri'aya, so it isn't broken out separately.
+    `Every sitter's hourly rate is shown all-in before you book, and you pay for a minimum of ${s.minBookingHours} hour(s).`,
+    `Bookings starting within ${s.lastMinuteThresholdHours}h carry a short-notice fee${s.rushFeeType === "PERCENT" ? ` of ${s.rushFeeAmount}% of the sitter's time` : ` of ${money(s.rushFeeAmount)}`}, which goes to the sitter.`,
   ];
   if (s.extraChildFeeAmount > 0) {
     pricing.push(

@@ -33,6 +33,7 @@ import {
 } from "@/lib/payouts";
 import {
   bookingNotifyInclude as notifyInclude,
+  notifyBookingPaid,
   notifyBookingParties as notify,
 } from "@/lib/booking-notifications";
 import {
@@ -212,6 +213,9 @@ export async function setMyRate(fd: FormData) {
   });
   revalidatePath("/sitter");
   revalidatePath("/parent/schedule");
+  revalidatePath("/parent/sitters");
+  // Without a confirmation, a sitter can't tell the rate was saved.
+  redirect("/sitter?rate=saved");
 }
 
 // ---------- Sitter / Admin: availability ----------
@@ -1304,6 +1308,7 @@ export async function payBooking(
     where: { id: booking.id },
     data: { ...waiver, paidAt: new Date(), paymentMethod: "CARD" },
   });
+  await notifyBookingPaid(booking.id);
   revalidatePath(`/bookings/${booking.id}`);
   return {};
 }
@@ -1333,6 +1338,7 @@ export async function adminMarkBookingPaid(bookingId: string) {
       paidRecordedById: admin.id,
     },
   });
+  await notifyBookingPaid(bookingId);
   revalidatePath(`/bookings/${bookingId}`);
   revalidatePath("/admin/bookings");
   revalidatePath("/admin");

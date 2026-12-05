@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { stripe, stripeEnabled } from "@/lib/stripe";
+import { notifyBookingPaid } from "@/lib/booking-notifications";
 
 // A card booking becomes paid only once Stripe says the PaymentIntent
 // succeeded. Both the browser (after confirming the card) and the Stripe
@@ -23,13 +24,16 @@ export async function markCardPaid(
   if (!booking) return { paid: false, error: "Booking not found." };
   if (booking.paidAt) return { paid: true };
 
-  await prisma.booking.update({
-    where: { id: bookingId },
+  // Guarded on paidAt so the browser and the webhook racing each other mark
+  // it paid (and send the confirmation) exactly once.
+  const marked = await prisma.booking.updateMany({
+    where: { id: bookingId, paidAt: null },
     data: {
       paidAt: new Date(),
       paymentMethod: "CARD",
       stripePaymentIntentId: intent.id,
     },
   });
+  if (marked.count > 0) await notifyBookingPaid(bookingId);
   return { paid: true };
 }
