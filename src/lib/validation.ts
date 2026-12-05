@@ -361,3 +361,20 @@ export const screeningDetailsSchema = z.object({
 });
 
 export { linesToArray };
+
+// Sitter reporting when a session actually ended (extra time).
+export const extraTimeReportSchema = z.object({
+  bookingId: z.string().min(1),
+  actualEndTime: z.string().min(1, "Enter the time you finished."),
+  sitterNote: z.string().trim().max(500).optional().default(""),
+});
+
+// Family querying an extra-time charge.
+export const extraTimeDisputeSchema = z.object({
+  requestId: z.string().min(1),
+  parentNote: z
+    .string()
+    .trim()
+    .min(3, "Tell us briefly what doesn't look right.")
+    .max(1000),
+});

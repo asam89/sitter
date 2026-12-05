@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { stripe, stripeEnabled } from "@/lib/stripe";
-import { markCardPaid } from "@/lib/payments";
+import { markCardPaid, markExtraTimeCardPaid } from "@/lib/payments";
 import { syncConnectAccount } from "@/lib/payouts";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +38,9 @@ export async function POST(req: Request) {
       const intent = event.data.object as Stripe.PaymentIntent;
       const bookingId = intent.metadata?.bookingId;
       if (bookingId) await markCardPaid(bookingId, intent.id);
+      // Extra-time charges are separate intents tagged with their own id.
+      const extraTimeId = intent.metadata?.extraTimeId;
+      if (extraTimeId) await markExtraTimeCardPaid(extraTimeId, intent.id);
       break;
     }
     case "account.updated": {

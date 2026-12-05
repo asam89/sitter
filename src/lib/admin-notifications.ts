@@ -30,7 +30,8 @@ type AdminAlert =
   | "REQUEST"
   | "ERROR"
   | "INBOUND"
-  | "COVER";
+  | "COVER"
+  | "EXTRA_TIME";
 
 function appUrl(path: string): string {
   const base = (process.env.NEXTAUTH_URL || "https://riaya.ca").replace(
@@ -368,5 +369,25 @@ export async function notifyAdminsOfShiftCovered(c: {
       `(${c.durationHours}h) from the shift pool, replacing ${c.fromSitterName}. ` +
       `The parent and both sitters have been emailed.\n\n` +
       `Booking: ${appUrl(`/bookings/${c.bookingId}`)}`,
+  );
+}
+
+// A sitter reported extra time, or a family queried it. Admin is told either
+// way so a question never sits unanswered.
+export async function notifyAdminsOfExtraTime(e: {
+  bookingId: string;
+  bookingNumber: number;
+  subject: string;
+  body: string;
+}): Promise<void> {
+  await alertAdmins(
+    "EXTRA_TIME",
+    `${e.subject} (${bookingRef(e.bookingNumber)})`,
+    `${e.body}
+
+` +
+      `Booking: ${appUrl(`/bookings/${e.bookingId}`)}
+` +
+      `All extra time: ${appUrl("/admin/extra-time")}`,
   );
 }

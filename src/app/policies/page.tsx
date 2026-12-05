@@ -5,6 +5,7 @@ import { getActiveTerms } from "@/lib/terms";
 import { refundPolicyLines } from "@/lib/cancellation";
 import { money } from "@/lib/format";
 import { extraChildFeeLabel } from "@/lib/pricing";
+import { extraTimeRuleText } from "@/lib/extra-time";
 
 export const metadata: Metadata = {
   title: "Booking policies & terms",
@@ -79,6 +80,10 @@ export default async function PoliciesPage() {
   }
   pricing.push(
     "Each of these appears as its own line in the itemised total you see before paying — nothing is charged that you haven't seen.",
+  );
+  // Disclosed up front because it is billed after the session.
+  pricing.push(
+    `${extraTimeRuleText()} The sitter enters the time they finished, and you're sent the amount to pay by card or e-Transfer, or to query with us if it doesn't match what you remember.`,
   );
 
   return (

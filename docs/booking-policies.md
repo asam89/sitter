@@ -149,3 +149,38 @@ with the number of bookings that accepted each.
 itemised fees, the payment options, the refund tiers (via
 `refundPolicyLines()`), the intro call, the medical-data notice and the support
 address — so it cannot drift from what the booking flow actually charges.
+
+## Extra time
+
+When a session runs past the booked end, the sitter reports the time she
+actually finished from the booking page ("Stayed longer than booked?"), and the
+family is asked to pay for that time as its own small charge. The booking's
+own price and payment never change.
+
+- **Who and when:** the booking's sitter, or an Admin on her behalf, on a paid
+  booking (`APPROVED`, `IN_PROGRESS` or `COMPLETED`), from the booked end until
+  `EXTRA_TIME_REPORT_DAYS` (7) days later. One non-cancelled report per
+  booking.
+- **What's billed** (`src/lib/extra-time.ts`): the first
+  `EXTRA_TIME_GRACE_MINUTES` (15) are free; past that the whole overrun is
+  billed in `EXTRA_TIME_BLOCK_MINUTES` (30) blocks, rounded up. Up to
+  `EXTRA_TIME_MAX_MINUTES` (6h); longer goes through Ri'aya.
+- **Price:** the booking's sitter rate (`listedRateSnapshot`) plus the
+  per-hour extra-child amount when that fee is hourly (a per-booking
+  extra-child fee was already charged once), and Ri'aya's percentage on the
+  sitter's time. Flat per-booking fees aren't charged again. Amounts are fixed
+  on the `ExtraTimeRequest` when it's reported. Families see only the total.
+- **Family:** gets a gentle email and, on the booking page, can pay by card (a
+  separate PaymentIntent tagged `extraTimeId`, settled by
+  `markExtraTimeCardPaid` from the browser or the Stripe webhook), say they'll
+  e-Transfer, or query it ("Doesn't match what you remember?"). A query moves it
+  to `DISPUTED`, emails Admins, and nothing is due meanwhile.
+- **Admin** (`/admin/extra-time` lists them; actions are on the booking page):
+  keep a queried charge (the family is asked again), cancel it, record an
+  e-Transfer, and record sending the sitter her share. Each is audit-logged.
+- **Sitter:** sees what she earns, can withdraw an unpaid report, and is
+  emailed when the family pays. Her share is paid by Admin and recorded with
+  "Mark sitter paid"; it is not part of the booking's Stripe payout.
+
+The rule is shown on the policies page. Publish a new terms version
+(`/admin/terms`) if the waiver/terms should mention it too.

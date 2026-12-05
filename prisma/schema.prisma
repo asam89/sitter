@@ -606,11 +606,57 @@ model Booking {
   reviews          Review[]
   openRequest      BookingRequest?
   shiftCovers      ShiftCover[]
+  extraTime        ExtraTimeRequest[]
 
   @@index([status])
   @@index([parentId])
   @@index([sitterId])
   @@index([payoutStatus])
+}
+
+enum ExtraTimeStatus {
+  PENDING // the family has been asked to pay
+  DISPUTED // the family says the time isn't right; Admin decides
+  PAID // paid by card, or Admin recorded an e-Transfer
+  CANCELLED // withdrawn by the sitter or cancelled by Admin; nothing owed
+}
+
+// Time a sitter stayed past the booked end, reported by the sitter after the
+// session and billed to the family as its own small charge. The booking's own
+// price and payment never change. Amounts are fixed when it's reported, from
+// the booking's rate snapshot and the fee settings at that moment. At most one
+// non-cancelled request per booking (enforced in extra-time-actions.ts).
+model ExtraTimeRequest {
+  id                     String          @id @default(cuid())
+  bookingId              String
+  requestedById          String // the sitter, or an Admin on her behalf
+  actualEndTime          DateTime
+  extraMinutes           Int // past the booked end, as reported
+  billedMinutes          Int // after the grace period, rounded up to blocks
+  hourlyRate             Int // the booking's listedRateSnapshot
+  extraChildHourly       Int // per-hour extra-child amount; 0 when charged per booking
+  sitterAmount           Int // goes to the sitter
+  platformFeeAmount      Int // Ri'aya's share; never shown to the family
+  totalAmount            Int // what the family is asked to pay
+  sitterNote             String?
+  status                 ExtraTimeStatus @default(PENDING)
+  paymentMethod          PaymentMethod? // family's chosen method (e-Transfer is an intention until recorded)
+  stripePaymentIntentId  String?         @unique
+  paidAt                 DateTime?
+  paidRecordedById       String? // Admin who recorded an e-Transfer
+  parentNote             String? // the family's reason, when disputed
+  resolvedById           String?
+  resolvedAt             DateTime?
+  sitterPaidAt           DateTime?
+  sitterPaidRecordedById String?
+  sitterPaidNote         String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([status])
 }
 
 // Where a completed booking's sitter money stands.
