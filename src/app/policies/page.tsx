@@ -4,6 +4,7 @@ import { getBusinessSettings } from "@/lib/settings";
 import { getActiveTerms } from "@/lib/terms";
 import { refundPolicyLines } from "@/lib/cancellation";
 import { money } from "@/lib/format";
+import { extraChildFeeLabel } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Booking policies & terms",
@@ -63,7 +64,7 @@ export default async function PoliciesPage() {
   ];
   if (s.extraChildFeeAmount > 0) {
     pricing.push(
-      `${money(s.extraChildFeeAmount)} per additional child beyond the first.`,
+      `${extraChildFeeLabel(s)}, which goes to the sitter.`,
     );
   }
   if (s.lateNightFeeAmount > 0) {

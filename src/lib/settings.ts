@@ -1,6 +1,7 @@
 import type {
   BusinessSettings,
   CompletionConfirmer,
+  ExtraChildFeeUnit,
   FeeType,
   VerificationLevel,
 } from "@prisma/client";
@@ -58,6 +59,7 @@ export type BusinessSettingsInput = {
   notifyWhatsappEnabled: boolean;
   minBookingHours: number;
   extraChildFeeAmount: number;
+  extraChildFeeUnit: ExtraChildFeeUnit;
   lateNightFeeAmount: number;
   lateNightStartHour: number;
   lateNightEndHour: number;

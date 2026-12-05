@@ -2,7 +2,12 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { setMyRate } from "@/lib/actions";
-import { effectiveRate, familyHourlyRate, sitterPayout } from "@/lib/pricing";
+import {
+  effectiveRate,
+  extraChildFeeLabel,
+  familyHourlyRate,
+  sitterPayout,
+} from "@/lib/pricing";
 import { getBusinessSettings } from "@/lib/settings";
 import {
   Badge,
@@ -215,9 +220,13 @@ export default async function SitterDashboard({
               <p className="mt-1 text-xs text-slate-500">
                 You keep your full rate. Families see{" "}
                 {moneyHr(familyHourlyRate(effectiveRate(profile), settings))},
-                which includes Ri&apos;aya&apos;s fee, plus any add-ons for
-                short notice or extra children (those go to you). Existing
-                bookings keep their agreed price.
+                which includes Ri&apos;aya&apos;s fee. Enter your rate for one
+                child:{" "}
+                {settings.extraChildFeeAmount > 0
+                  ? `extra children add ${extraChildFeeLabel(settings)}, `
+                  : ""}
+                and short-notice fees are added on top. Those all go to you.
+                Existing bookings keep their agreed price.
               </p>
             </div>
             <Badge color={profile.isListed ? "green" : "amber"}>

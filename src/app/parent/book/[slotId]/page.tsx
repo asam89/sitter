@@ -124,6 +124,7 @@ export default async function BookSlotPage({
             lateNightLabel: `Late-night fee (${settings.lateNightStartHour}:00–${settings.lateNightEndHour}:00)`,
             overnightLabel: `Overnight fee (${settings.overnightStartHour}:00–${settings.overnightEndHour}:00)`,
             extraChildFee: settings.extraChildFeeAmount,
+            extraChildPerHour: settings.extraChildFeeUnit === "PER_HOUR",
             lastMinuteThresholdHours: settings.lastMinuteThresholdHours,
           }}
         />

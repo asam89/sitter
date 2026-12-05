@@ -61,6 +61,33 @@ export function familyBaseAmount(p: { base: number; platformFee: number }) {
   return p.base + p.platformFee;
 }
 
+// The extra-child surcharge for a session: per child after the first, either
+// once per booking or for every hour (settings.extraChildFeeUnit). It goes to
+// the sitter, like the other surcharges.
+export function extraChildFeeFor(
+  settings: Pick<BusinessSettings, "extraChildFeeAmount" | "extraChildFeeUnit">,
+  numberOfChildren: number,
+  durationHours: number,
+): number {
+  const perChild =
+    settings.extraChildFeeUnit === "PER_HOUR"
+      ? settings.extraChildFeeAmount * durationHours
+      : settings.extraChildFeeAmount;
+  return perChild * Math.max(0, numberOfChildren - 1);
+}
+
+// How the extra-child fee reads to people: "$5/hr for each child after the
+// first" or "$10 for each child after the first".
+export function extraChildFeeLabel(
+  settings: Pick<BusinessSettings, "extraChildFeeAmount" | "extraChildFeeUnit">,
+): string {
+  const amount =
+    settings.extraChildFeeUnit === "PER_HOUR"
+      ? `$${settings.extraChildFeeAmount}/hr`
+      : `$${settings.extraChildFeeAmount}`;
+  return `${amount} for each child after the first`;
+}
+
 // Does a session touch an hour-of-day window? Windows may wrap midnight
 // (e.g. 22:00–06:00), so membership is tested per hour rather than by range
 // comparison. The app runs in America/Toronto, so local hours are the
@@ -100,8 +127,7 @@ export function computePrice(
   const rushFee = lastMinute
     ? applyFee(settings.rushFeeType, settings.rushFeeAmount, base)
     : 0;
-  const extraChildFee =
-    settings.extraChildFeeAmount * Math.max(0, numberOfChildren - 1);
+  const extraChildFee = extraChildFeeFor(settings, numberOfChildren, durationHours);
   const lateNightFee =
     start &&
     overlapsHourWindow(

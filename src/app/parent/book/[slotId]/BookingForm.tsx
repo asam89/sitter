@@ -28,6 +28,8 @@ export type FeeLabels = {
   lateNightLabel: string;
   overnightLabel: string;
   extraChildFee: number;
+  // Mirrors computePrice: true when the fee is charged for every hour.
+  extraChildPerHour: boolean;
   lastMinuteThresholdHours: number;
 };
 
@@ -64,7 +66,10 @@ export function BookingForm({
   const maxHours = start?.maxHours ?? minHours;
   const chosenHours = Math.min(Math.max(hours, minHours), maxHours);
   const quote = start ? quotes[`${start.iso}|${chosenHours}`] : undefined;
-  const extraChildren = Math.max(0, children - 1) * fees.extraChildFee;
+  const extraChildren =
+    Math.max(0, children - 1) *
+    fees.extraChildFee *
+    (fees.extraChildPerHour ? chosenHours : 1);
   const hourChoices: number[] = [];
   for (let h = minHours; h <= maxHours; h++) hourChoices.push(h);
 
@@ -130,7 +135,11 @@ export function BookingForm({
               )}
               {extraChildren > 0 && (
                 <Row
-                  label={`Additional children × ${children - 1}`}
+                  label={
+                    fees.extraChildPerHour
+                      ? `Additional children × ${children - 1} (${money(fees.extraChildFee)}/hr each × ${chosenHours}h)`
+                      : `Additional children × ${children - 1}`
+                  }
                   value={money(extraChildren)}
                 />
               )}
