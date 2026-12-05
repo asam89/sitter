@@ -60,6 +60,7 @@ export default async function AdminDashboard() {
     rushBookings,
     openRequests,
     pendingScreenings,
+    extraTimeOpen,
   ] = await Promise.all([
     prisma.sitterApplication.count({
       where: { status: { in: ["APPLIED", "UNDER_REVIEW", "INTERVIEW"] } },
@@ -114,6 +115,15 @@ export default async function AdminDashboard() {
       where: { status: "OPEN", startTime: { gt: new Date() } },
     }),
     prisma.sitterScreening.count({ where: { status: "PENDING" } }),
+    // Extra time the family hasn't settled, or a sitter's share not yet sent.
+    prisma.extraTimeRequest.count({
+      where: {
+        OR: [
+          { status: { in: ["PENDING", "DISPUTED"] } },
+          { status: "PAID", sitterPaidAt: null },
+        ],
+      },
+    }),
   ]);
 
   // Which sitters Ri'aya can currently stand behind. A listed sitter without
@@ -163,6 +173,9 @@ export default async function AdminDashboard() {
           </ButtonLink>
           <ButtonLink href="/admin/payouts" variant="secondary">
             Sitter payouts
+          </ButtonLink>
+          <ButtonLink href="/admin/extra-time" variant="secondary">
+            Extra time{extraTimeOpen > 0 && ` (${extraTimeOpen} open)`}
           </ButtonLink>
           <ButtonLink href="/admin/roster" variant="secondary">
             Sitter profiles

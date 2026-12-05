@@ -160,3 +160,12 @@ expiry, any CVC) to run book → accept → pay → complete → payout end to e
 Express onboarding in test mode accepts Stripe's test values, so a test sitter
 can be made payout-enabled without real bank details. Only swap in live keys
 once that whole path is green.
+
+## Extra time
+
+A sitter's report of a session running over creates an `ExtraTimeRequest`,
+charged to the family separately from the booking: by card through its own
+PaymentIntent (metadata `extraTimeId`, never `bookingId`, so the webhook can't
+confuse it with the booking's payment), or by e-Transfer that an Admin records.
+The sitter's share is paid by Admin and recorded on the request, not through
+the booking's payout. See booking-policies.md, "Extra time".

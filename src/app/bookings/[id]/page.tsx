@@ -28,13 +28,23 @@ import { REFUND_TIER_LABEL, refundPolicyLines } from "@/lib/cancellation";
 import { readBookingMedical } from "@/lib/child-medical";
 import { hasServiceAddress, serviceAddress } from "@/lib/verification";
 import { ChangeBookingForm } from "./ChangeBookingForm";
+import { ExtraTimeCard } from "./ExtraTimeCard";
+import { ExtraTimeReportForm } from "./ExtraTimeReportForm";
 import { InterviewCard } from "./InterviewCard";
 import { PaymentChoice } from "./PaymentChoice";
 import { ShiftCoverForm } from "./ShiftCoverForm";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { bookingStage } from "@/lib/status";
-import { bookingRef, dt, money, moneyHr } from "@/lib/format";
+import { bookingRef, dt, money, moneyHr, time } from "@/lib/format";
+import {
+  ACTIVE_EXTRA_TIME,
+  EXTRA_TIME_MAX_MINUTES,
+  EXTRA_TIME_REPORT_DAYS,
+  bookedEnd,
+  extraTimePrice,
+  extraTimeRuleText,
+} from "@/lib/extra-time";
 import {
   extraChildFeeLabel,
   familyBaseAmount,
@@ -91,6 +101,11 @@ export default async function BookingPage({
       sitter: { select: { id: true, name: true } },
       availabilitySlot: true,
       reviews: true,
+      extraTime: {
+        where: { status: { in: ACTIVE_EXTRA_TIME } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
       shiftCovers: {
         orderBy: { createdAt: "desc" },
         take: 1,
@@ -110,6 +125,30 @@ export default async function BookingPage({
 
   const isParent = booking.parentId === user.id;
   const isSitter = booking.sitterId === user.id;
+
+  // Extra time: the sitter (or Admin) can report a later finish on a paid
+  // booking for a few days after it ends; once reported, everyone on the
+  // booking sees it, each with their own actions.
+  const extraTime = booking.extraTime[0] ?? null;
+  const sessionEnd = bookedEnd(booking);
+  const now = new Date();
+  const canReportExtraTime =
+    !extraTime &&
+    (booking.sitterId === user.id || user.role === "ADMIN") &&
+    !!booking.paidAt &&
+    ["APPROVED", "IN_PROGRESS", "COMPLETED"].includes(booking.status) &&
+    now.getTime() > sessionEnd.getTime() &&
+    now.getTime() - sessionEnd.getTime() <
+      EXTRA_TIME_REPORT_DAYS * 24 * 3600_000;
+  const extraTimeHourly = canReportExtraTime
+    ? extraTimePrice(booking, settings, 60).sitterAmount
+    : 0;
+  const latestEnd = new Date(
+    Math.min(
+      now.getTime(),
+      sessionEnd.getTime() + EXTRA_TIME_MAX_MINUTES * 60_000,
+    ),
+  );
   const isAdmin = user.role === "ADMIN";
   if (!isParent && !isSitter && !isAdmin) redirect("/");
 
@@ -390,6 +429,46 @@ export default async function BookingPage({
             suggestedAt={interviewSuggestion(booking.dateTime)}
           />
         )}
+
+      {extraTime && (
+        <Card>
+          <ExtraTimeCard
+            r={extraTime}
+            role={
+              user.role === "ADMIN" && !isParent && !isSitter
+                ? "ADMIN"
+                : isSitter
+                  ? "SITTER"
+                  : "PARENT"
+            }
+            sitterFirst={firstName(booking.sitter.name)}
+            bookedEndLabel={time(sessionEnd)}
+            bookingRefLabel={bookingRef(booking.bookingNumber)}
+            etransferEmail={settings.etransferEmail}
+            publishableKey={cardPaymentsEnabled ? stripePublishableKey : null}
+          />
+        </Card>
+      )}
+      {canReportExtraTime && (
+        <Card>
+          <details>
+            <summary className="cursor-pointer font-semibold">
+              Stayed longer than booked?
+            </summary>
+            <div className="mt-3">
+              <ExtraTimeReportForm
+                bookingId={booking.id}
+                bookedEndLabel={time(sessionEnd)}
+                defaultEnd={localInputValue(sessionEnd)}
+                minEnd={localInputValue(sessionEnd)}
+                maxEnd={localInputValue(latestEnd)}
+                ruleText={extraTimeRuleText()}
+                hourlyLabel={moneyHr(extraTimeHourly)}
+              />
+            </div>
+          </details>
+        </Card>
+      )}
 
       {/* Pricing */}
       <Card>
