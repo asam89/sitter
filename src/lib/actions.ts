@@ -464,6 +464,7 @@ export async function updateSettings(fd: FormData) {
     notifyWhatsappEnabled: s(fd, "notifyWhatsappEnabled"),
     minBookingHours: s(fd, "minBookingHours"),
     extraChildFeeAmount: s(fd, "extraChildFeeAmount"),
+    extraChildFeeUnit: s(fd, "extraChildFeeUnit"),
     lateNightFeeAmount: s(fd, "lateNightFeeAmount"),
     lateNightStartHour: s(fd, "lateNightStartHour"),
     lateNightEndHour: s(fd, "lateNightEndHour"),

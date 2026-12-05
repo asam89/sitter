@@ -154,19 +154,34 @@ export default async function AdminSettingsPage() {
           <fieldset className="rounded-lg border border-slate-200 p-3">
             <legend className="px-1 text-sm font-semibold">Surcharges</legend>
             <p className="mb-2 text-xs text-slate-500">
-              Flat amounts in CAD, itemised for the parent before they pay. Each
-              applies once when the session qualifies, and they stack.
+              Amounts in CAD, itemised for the parent before they pay, and paid
+              to the sitter. Late-night and overnight apply once when the
+              session qualifies; the extra-child fee can be per hour. They
+              stack.
             </p>
-            <label className="block text-sm font-medium">
-              Extra child (per child after the first)
-              <input
-                type="number"
-                name="extraChildFeeAmount"
-                min={0}
-                defaultValue={s.extraChildFeeAmount}
-                className={input}
-              />
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm font-medium">
+                Extra child (per child after the first)
+                <input
+                  type="number"
+                  name="extraChildFeeAmount"
+                  min={0}
+                  defaultValue={s.extraChildFeeAmount}
+                  className={input}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Extra child fee is charged
+                <select
+                  name="extraChildFeeUnit"
+                  defaultValue={s.extraChildFeeUnit}
+                  className={input}
+                >
+                  <option value="PER_HOUR">Per hour of the session</option>
+                  <option value="PER_BOOKING">Once per booking</option>
+                </select>
+              </label>
+            </div>
             <div className="mt-3 grid grid-cols-3 gap-3">
               <label className="block text-sm font-medium">
                 Late-night fee

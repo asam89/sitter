@@ -18,7 +18,7 @@ import {
   getWhatsappProvider,
   type NotificationMessage,
 } from "@/lib/notifications";
-import { dt, money, time } from "@/lib/format";
+import { dt, money, moneyHr, time } from "@/lib/format";
 import { sitterPayout } from "@/lib/pricing";
 import { getBusinessSettings } from "@/lib/settings";
 
@@ -84,8 +84,9 @@ function buildMessage(
             subject: `New booking request from ${ctx.parentName}`,
             body:
               `${ctx.parentName} requested you${where} on ${when} for ` +
-              `${ctx.durationHours}h. You'd earn ${money(ctx.sitterEarns)} at ` +
-              `Ri'aya's set rate. Approve or decline: ${link}`,
+              `${ctx.durationHours}h. You'd earn ${money(ctx.sitterEarns)} ` +
+              `(${moneyHr(Math.round((ctx.sitterEarns / ctx.durationHours) * 100) / 100)}). ` +
+              `Check the breakdown, then approve or decline: ${link}`,
           };
     case "APPROVED":
       return ctx.audience === "PARENT"

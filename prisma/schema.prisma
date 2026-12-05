@@ -75,6 +75,13 @@ enum FeeType {
   PERCENT
 }
 
+// How the extra-child surcharge is counted: once per booking, or for every
+// hour of the session (sitters price more children as more work each hour).
+enum ExtraChildFeeUnit {
+  PER_BOOKING
+  PER_HOUR
+}
+
 // Which rung of the cancellation policy a refund was resolved against. Stored
 // on the booking so a refund can always be explained after the fact.
 enum InterviewStatus {
@@ -856,6 +863,9 @@ model BusinessSettings {
 
   // --- Surcharges (flat CAD; each is charged once when the session overlaps) ---
   extraChildFeeAmount Int @default(0) // per additional child beyond the first
+  // PER_HOUR multiplies extraChildFeeAmount by the session's hours. Bookings
+  // snapshot the resulting amount, so changing this never alters them.
+  extraChildFeeUnit   ExtraChildFeeUnit @default(PER_BOOKING)
   lateNightFeeAmount  Int @default(0)
   lateNightStartHour  Int @default(22) // window wraps midnight: [start, end)
   lateNightEndHour    Int @default(6)

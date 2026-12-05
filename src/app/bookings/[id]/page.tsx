@@ -35,7 +35,11 @@ import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { bookingStage } from "@/lib/status";
 import { bookingRef, dt, money, moneyHr } from "@/lib/format";
-import { familyBaseAmount, familyHourlyRate } from "@/lib/pricing";
+import {
+  extraChildFeeLabel,
+  familyBaseAmount,
+  familyHourlyRate,
+} from "@/lib/pricing";
 import { Chat } from "./Chat";
 import { ReportForm } from "./ReportForm";
 import { ReviewForm } from "./ReviewForm";
@@ -133,9 +137,16 @@ export default async function BookingPage({
     `The total is recalculated when you save: ` +
     `${moneyHr(familyHourlyRate(booking.listedRateSnapshot, settings))}` +
     (settings.extraChildFeeAmount > 0
-      ? `, plus ${money(settings.extraChildFeeAmount)} for each child after the first`
+      ? `, plus ${extraChildFeeLabel(settings)}`
       : "") +
     ".";
+  // What the sitter earns, also as an hourly figure for this many children, so
+  // she can check it against how she prices her time before approving.
+  const sitterEarns = booking.totalAmount - booking.platformFeeAmount;
+  const sitterEarnsLine =
+    `${moneyHr(Math.round((sitterEarns / booking.durationHours) * 100) / 100)} ` +
+    `for ${booking.durationHours}h with ${booking.numberOfChildren} ` +
+    `${booking.numberOfChildren === 1 ? "child" : "children"}`;
   const paidChangeNote =
     isParent &&
     !!booking.paidAt &&
@@ -443,6 +454,11 @@ export default async function BookingPage({
                 : money(booking.totalAmount)}
             </span>
           </div>
+          {isSitter && (
+            <p className="text-xs text-slate-500">
+              That works out to {sitterEarnsLine}.
+            </p>
+          )}
           {booking.paidAt && (
             <div className="flex justify-between text-emerald-700">
               <span>Paid {dt(booking.paidAt)}</span>
@@ -464,7 +480,9 @@ export default async function BookingPage({
               <strong>
                 {money(booking.totalAmount - booking.platformFeeAmount)}
               </strong>{" "}
-              at your rate. Approving releases the family&apos;s full address to
+              ({sitterEarnsLine}). If that isn&apos;t what you expected, check
+              your rate on your dashboard or message Ri&apos;aya before
+              approving. Approving releases the family&apos;s full address to
               you.
             </p>
             <div className="flex flex-wrap gap-3">

@@ -12,11 +12,16 @@ Parent total = sitter's rate x hours + extras + Ri'aya's fee.
 | Component | Source |
 | --- | --- |
 | Sitter's rate | Sitter sets it on their dashboard (`SitterProfile.baseRate`); the Admin-set `listedPayRate` is the fallback |
-| Extra child | `extraChildFeeAmount` per child beyond the first |
+| Extra child | `extraChildFeeAmount` per child beyond the first; `extraChildFeeUnit` = `PER_HOUR` charges it for every hour of the session, `PER_BOOKING` once. Paid to the sitter. |
 | Late night | `lateNightFeeAmount` when the session touches `lateNightStartHour`–`lateNightEndHour` (default 22:00–06:00) |
 | Overnight | `overnightFeeAmount` when it touches `overnightStartHour`–`overnightEndHour` |
 | Rush | `rushFee` when booked inside `lastMinuteThresholdHours` |
 | Ri'aya's fee | `platformFee`, percent or flat, **added on top** so the sitter keeps their full rate |
+
+Before approving, and on the booking page, sitters see what they earn as an
+hourly figure for the booking's number of children (e.g. "$35/hr for 6h with
+3 children"), so a mismatch with how they price their time shows up before
+the session, not after.
 
 Late-night and overnight can both apply to the same session. Minimum booking
 length is `minBookingHours` (default 2), enforced on direct bookings, open

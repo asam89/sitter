@@ -253,6 +253,7 @@ export const settingsSchema = z.object({
     .transform((v) => v === "on" || v === "true" || v === true),
   minBookingHours: z.coerce.number().int().min(1).max(24),
   extraChildFeeAmount: z.coerce.number().int().min(0).max(100000),
+  extraChildFeeUnit: z.enum(["PER_BOOKING", "PER_HOUR"]),
   lateNightFeeAmount: z.coerce.number().int().min(0).max(100000),
   lateNightStartHour: z.coerce.number().int().min(0).max(23),
   lateNightEndHour: z.coerce.number().int().min(0).max(23),
