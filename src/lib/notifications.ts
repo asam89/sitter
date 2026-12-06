@@ -1,3 +1,9 @@
+import {
+  deliverEmail,
+  resendConfigFromEnv,
+  type ResendConfig,
+} from "@/lib/email-outbox";
+
 // Swappable notification providers for KYC verification codes.
 //
 // Email and SMS delivery sit behind small interfaces so a real provider
@@ -11,6 +17,11 @@
 export interface NotificationMessage {
   subject: string;
   body: string;
+  // Email only. By default an email that can't be sent right now is kept and
+  // re-sent until it goes through (see email-outbox.ts). Set false for
+  // messages that are useless if late, such as password reset links: those
+  // fail at once instead, and are never stored.
+  retryLater?: boolean;
 }
 
 export interface EmailProvider {
@@ -64,90 +75,35 @@ class StubWhatsappProvider implements WhatsappProvider {
   }
 }
 
-// Resend allows 10 requests per second per API key and rejects the rest with a
-// 429. Broadcasts, team messages and sitter alerts send in tight loops, so every
-// Resend request in this process waits for a shared slot at least
-// RESEND_MIN_GAP_MS after the previous one (~6-7/s, leaving headroom for timer
-// jitter). The slot chain is module-level so it holds across provider
-// instances and concurrent callers (e.g. Promise.all over admins).
-const RESEND_MIN_GAP_MS = 150;
-const RESEND_MAX_RETRIES = 3;
-let resendNextSlot = 0;
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function waitForResendSlot() {
-  const now = Date.now();
-  const slot = Math.max(now, resendNextSlot);
-  resendNextSlot = slot + RESEND_MIN_GAP_MS;
-  if (slot > now) await sleep(slot - now);
-}
-
-// How long to back off after a 429: Resend's retry-after (seconds) when given,
-// otherwise a growing default.
-function retryDelayMs(res: Response, attempt: number): number {
-  const header = Number(res.headers.get("retry-after"));
-  if (Number.isFinite(header) && header > 0) return Math.min(header, 10) * 1000;
-  return 1000 * (attempt + 1);
-}
-
 // Real email delivery via Resend (https://resend.com) over its REST API — no
 // SDK dependency. Enable with EMAIL_PROVIDER=resend, RESEND_API_KEY=..., and
-// EMAIL_FROM="Ri'aya <no-reply@yourdomain>".
+// EMAIL_FROM="Ri'aya <no-reply@yourdomain>". Sending, retrying and the
+// delivery log live in email-outbox.ts.
 class ResendEmailProvider implements EmailProvider {
   readonly name = "resend";
   readonly stub = false;
-  constructor(
-    private readonly apiKey: string,
-    private readonly from: string,
-    // Optional Reply-To (e.g. hello@riaya.ca) so replies reach Ri'aya even while
-    // the verified sending domain differs from the from-address.
-    private readonly replyTo?: string,
-  ) {}
-
-  private async send(to: string, subject: string, text: string) {
-    const body = JSON.stringify({
-      from: this.from,
-      to,
-      subject,
-      text,
-      ...(this.replyTo ? { reply_to: this.replyTo } : {}),
-    });
-    // A 429 means Resend rejected the request outright, so retrying can't
-    // deliver the email twice.
-    for (let attempt = 0; ; attempt++) {
-      await waitForResendSlot();
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body,
-      });
-      if (res.ok) return;
-      if (res.status === 429 && attempt < RESEND_MAX_RETRIES) {
-        await res.body?.cancel().catch(() => {});
-        await sleep(retryDelayMs(res, attempt));
-        continue;
-      }
-      const detail = await res.text().catch(() => "");
-      throw new Error(`Resend send failed (${res.status}): ${detail}`);
-    }
-  }
+  constructor(private readonly config: ResendConfig) {}
 
   async sendVerificationCode(to: string, code: string) {
-    await this.send(
-      to,
-      "Your Ri'aya verification code",
-      `Your Ri'aya verification code is ${code}. It expires shortly.`,
+    // A late code is useless, so this is never queued: it fails at once and
+    // the person asks for a new one.
+    await deliverEmail(
+      this.config,
+      {
+        to,
+        subject: "Your Ri'aya verification code",
+        text: `Your Ri'aya verification code is ${code}. It expires shortly.`,
+      },
+      { retryLater: false },
     );
   }
 
   async sendMessage(to: string, msg: NotificationMessage) {
-    await this.send(to, msg.subject, msg.body);
+    await deliverEmail(
+      this.config,
+      { to, subject: msg.subject, text: msg.body },
+      { retryLater: msg.retryLater },
+    );
   }
 }
 
@@ -240,11 +196,7 @@ class TwilioWhatsappProvider
 export function getEmailProvider(): EmailProvider {
   switch (process.env.EMAIL_PROVIDER) {
     case "resend":
-      return new ResendEmailProvider(
-        process.env.RESEND_API_KEY ?? "",
-        process.env.EMAIL_FROM ?? "Ri'aya Babysitters <onboarding@resend.dev>",
-        process.env.EMAIL_REPLY_TO || undefined,
-      );
+      return new ResendEmailProvider(resendConfigFromEnv()!);
     default:
       return new StubEmailProvider();
   }

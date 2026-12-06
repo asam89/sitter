@@ -21,7 +21,7 @@ async function sendEmail(to: string | null, subject: string, body: string): Prom
   try {
     await getEmailProvider().sendMessage(to, { subject, body });
   } catch (e) {
-    console.error(`[sitter-notify] failed to email ${to}: ${String(e).slice(0, 200)}`);
+    console.error(`[sitter-notify] failed to email a sitter: ${String(e).slice(0, 200)}`);
   }
 }
 

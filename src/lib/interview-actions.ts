@@ -26,7 +26,7 @@ async function emailQuietly(
   try {
     await getEmailProvider().sendMessage(to, { subject, body });
   } catch (e) {
-    console.error(`[interview] email to ${to} failed: ${String(e).slice(0, 200)}`);
+    console.error(`[interview] email failed: ${String(e).slice(0, 200)}`);
   }
 }
 

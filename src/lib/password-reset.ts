@@ -54,6 +54,9 @@ export async function sendAccountSetupInvite(user: {
       : "Once you're in, you can see your bookings and book a sitter yourself.";
   await getEmailProvider().sendMessage(user.email, {
     subject: "Set your Ri'aya password",
+    // Carries a sign-in link: never stored for a later re-send. If it fails,
+    // the Admin sees it and sends the invite again.
+    retryLater: false,
     body: [
       `Hi ${user.name},`,
       "",
@@ -80,6 +83,8 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const link = resetUrl(await issueToken(user.id, RESET_TOKEN_TTL_MINUTES));
   await getEmailProvider().sendMessage(user.email, {
     subject: "Reset your Ri'aya password",
+    // Carries a sign-in link: never stored, and a late one is no use anyway.
+    retryLater: false,
     body: [
       `Hi ${user.name},`,
       "",

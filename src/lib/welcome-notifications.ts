@@ -58,7 +58,7 @@ export async function sendWelcomeEmail(u: {
     });
   } catch (e) {
     console.error(
-      `[welcome] failed to email ${u.email}: ${String(e).slice(0, 200)}`,
+      `[welcome] failed to email a new user: ${String(e).slice(0, 200)}`,
     );
   }
 }

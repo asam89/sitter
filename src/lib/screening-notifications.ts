@@ -33,7 +33,7 @@ async function send(
     });
   } catch (e) {
     console.error(
-      `[screening-notify] failed to email ${to}: ${String(e).slice(0, 200)}`,
+      `[screening-notify] failed to email a sitter: ${String(e).slice(0, 200)}`,
     );
   }
 }
