@@ -70,7 +70,7 @@ export async function notifyListedSittersOfRequest(
       });
     } catch (e) {
       console.error(
-        `[request-notify] email to ${user.email} failed: ${String(e).slice(0, 200)}`,
+        `[request-notify] email to a sitter failed: ${String(e).slice(0, 200)}`,
       );
     }
     if (!sms || !user.phone) continue;

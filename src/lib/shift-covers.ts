@@ -187,7 +187,7 @@ async function sendQuietly(to: string, subject: string, body: string) {
     await getEmailProvider().sendMessage(to, { subject, body });
   } catch (e) {
     console.error(
-      `[shift-cover] email to ${to} failed: ${String(e).slice(0, 200)}`,
+      `[shift-cover] email failed: ${String(e).slice(0, 200)}`,
     );
   }
 }

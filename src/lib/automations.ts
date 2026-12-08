@@ -26,7 +26,8 @@ export type AutomationKey =
   | "purge-medical"
   | "screening-expiry"
   | "weekly-schedule-reminders"
-  | "parent-newsletter";
+  | "parent-newsletter"
+  | "email-retry";
 
 export type Automation = {
   key: AutomationKey;
@@ -79,6 +80,13 @@ export const AUTOMATIONS: Automation[] = [
     does: "Every-other-week email to parents with the next two weeks of availability.",
     schedule: "Weekly (sends every 13 days)",
     maxGapHours: 8 * 24,
+  },
+  {
+    key: "email-retry",
+    label: "Email re-sends",
+    does: "Re-sends emails that couldn't go out the first time; gives up and alerts Admins after about a day.",
+    schedule: "Every 10 minutes",
+    maxGapHours: 1,
   },
 ];
 

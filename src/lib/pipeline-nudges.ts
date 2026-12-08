@@ -50,7 +50,7 @@ async function send(
     return true;
   } catch (e) {
     console.error(
-      `[pipeline-nudge] failed to email ${to}: ${String(e).slice(0, 200)}`,
+      `[pipeline-nudge] failed to email a recipient: ${String(e).slice(0, 200)}`,
     );
     return false;
   }

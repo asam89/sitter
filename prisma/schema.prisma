@@ -808,6 +808,36 @@ model NewsletterSubscriber {
 }
 
 // Audit row for each booking notification dispatch attempt (per recipient/channel).
+// Every real email Ri'aya sends (see src/lib/email-outbox.ts). A send that
+// fails for a passing reason (Resend down, network, rate limit) is kept as
+// RETRYING with its body and re-sent by the email-retry job until it goes
+// through; FAILED means it gave up or Resend refused it, and Admin sees it at
+// /admin/emails. The body is cleared once sent, so this is a delivery log,
+// not an archive of what people were told.
+enum EmailDeliveryStatus {
+  SENT
+  RETRYING
+  FAILED
+}
+
+model EmailDelivery {
+  id            String              @id @default(cuid())
+  toAddress     String
+  subject       String
+  body          String? // kept only until delivered (or 14 days after giving up)
+  status        EmailDeliveryStatus
+  attempts      Int                 @default(1)
+  lastError     String?
+  providerId    String? // Resend's email id, to look it up in their dashboard
+  nextAttemptAt DateTime?
+  claimedUntil  DateTime? // a sender is working on it; stops double sends
+  createdAt     DateTime            @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+  @@index([createdAt])
+}
+
 model Notification {
   id              String              @id @default(cuid())
   bookingId       String

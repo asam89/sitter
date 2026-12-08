@@ -12,6 +12,7 @@ The production host's crontab calls these routes with the header
 | Medical-notes purge (60-day retention) | `/api/maintenance/purge-medical` | daily | 28h |
 | Weekly schedule reminder to sitters | `/api/maintenance/weekly-schedule-reminders` | Sunday 22:00 UTC | 8 days |
 | Parent availability newsletter | `/api/maintenance/parent-newsletter` | weekly (sends every 13 days) | 8 days |
+| Email re-sends (see `docs/email-delivery.md`) | `/api/maintenance/email-retry` | every 10 minutes | 1h |
 
 The registry lives in `src/lib/automations.ts` (`AUTOMATIONS`). A new
 maintenance route should use `runMaintenanceJob()` and get an entry there.
@@ -28,6 +29,7 @@ The app listens on `127.0.0.1:3003` on the host and reads `.env.prod` (see
 25 9 * * * . /home/ubuntu/sitbaby/.env.prod; curl -fsS -X POST -H "x-maintenance-token: $MAINTENANCE_TOKEN" http://127.0.0.1:3003/api/maintenance/purge-medical >/dev/null
 0 22 * * 0 . /home/ubuntu/sitbaby/.env.prod; curl -fsS -X POST -H "x-maintenance-token: $MAINTENANCE_TOKEN" http://127.0.0.1:3003/api/maintenance/weekly-schedule-reminders >/dev/null
 0 14 * * 1 . /home/ubuntu/sitbaby/.env.prod; curl -fsS -X POST -H "x-maintenance-token: $MAINTENANCE_TOKEN" http://127.0.0.1:3003/api/maintenance/parent-newsletter >/dev/null
+*/10 * * * * . /home/ubuntu/sitbaby/.env.prod; curl -fsS -X POST -H "x-maintenance-token: $MAINTENANCE_TOKEN" http://127.0.0.1:3003/api/maintenance/email-retry >/dev/null
 ```
 
 Compare this against `crontab -l` on the host; the times other than pipeline

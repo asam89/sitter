@@ -128,7 +128,7 @@ async function alertAdmins(
     results.forEach((r, i) => {
       if (r.status === "rejected") {
         console.error(
-          `[admin-notify] ${alert} email to ${to[i]} failed: ` +
+          `[admin-notify] ${alert} email to Admin ${i + 1} failed: ` +
             String(r.reason).slice(0, 200),
         );
       }

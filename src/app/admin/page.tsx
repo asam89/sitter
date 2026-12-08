@@ -61,6 +61,7 @@ export default async function AdminDashboard() {
     openRequests,
     pendingScreenings,
     extraTimeOpen,
+    emailsFailed,
   ] = await Promise.all([
     prisma.sitterApplication.count({
       where: { status: { in: ["APPLIED", "UNDER_REVIEW", "INTERVIEW"] } },
@@ -124,6 +125,10 @@ export default async function AdminDashboard() {
         ],
       },
     }),
+    // Emails that gave up after a day of retries and can still be sent again.
+    prisma.emailDelivery.count({
+      where: { status: "FAILED", body: { not: null } },
+    }),
   ]);
 
   // Which sitters Ri'aya can currently stand behind. A listed sitter without
@@ -180,6 +185,9 @@ export default async function AdminDashboard() {
           <ButtonLink href="/admin/roster" variant="secondary">
             Sitter profiles
             {pendingScreenings > 0 && ` (${pendingScreenings} to verify)`}
+          </ButtonLink>
+          <ButtonLink href="/admin/emails" variant="secondary">
+            Emails{emailsFailed > 0 && ` (${emailsFailed} not delivered)`}
           </ButtonLink>
           <ButtonLink href="/admin/errors" variant="secondary">
             Failures &amp; reports

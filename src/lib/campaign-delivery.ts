@@ -93,7 +93,7 @@ export async function deliverEmailCampaign(opts: {
     } catch (e) {
       failures++;
       console.error(
-        `[campaign] failed to email ${r.email}: ${String(e).slice(0, 200)}`,
+        `[campaign] failed to email a recipient: ${String(e).slice(0, 200)}`,
       );
     }
   }
