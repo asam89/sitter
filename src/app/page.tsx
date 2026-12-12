@@ -71,7 +71,7 @@ export default async function Home() {
             ) : (
               <>
                 <Link
-                  href="/signup?role=PARENT"
+                  href="/sitters"
                   className="rounded-lg bg-brand-coral px-5 py-2.5 font-semibold text-white hover:bg-brand-coral-dark"
                 >
                   Find a sitter

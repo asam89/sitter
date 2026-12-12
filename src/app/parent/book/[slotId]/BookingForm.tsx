@@ -43,6 +43,7 @@ export function BookingForm({
   quotes,
   minHours,
   fees,
+  prefill = {},
 }: {
   slotId: string;
   action: (state: BookingFormState, fd: FormData) => Promise<BookingFormState>;
@@ -53,11 +54,20 @@ export function BookingForm({
   quotes: Record<string, Quote>;
   minHours: number;
   fees: FeeLabels;
+  // What the family searched for, when they came from public search.
+  prefill?: {
+    startIso?: string;
+    hours?: number;
+    children?: number;
+    ages?: string;
+  };
 }) {
   const [accepted, setAccepted] = useState(false);
-  const [children, setChildren] = useState(1);
-  const [startIso, setStartIso] = useState(starts[0]?.iso ?? "");
-  const [hours, setHours] = useState(minHours);
+  const [children, setChildren] = useState(prefill.children ?? 1);
+  const [startIso, setStartIso] = useState(
+    prefill.startIso ?? starts[0]?.iso ?? "",
+  );
+  const [hours, setHours] = useState(prefill.hours ?? minHours);
   const [state, formAction] = useFormState(action, {});
   const input =
     "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
@@ -167,6 +177,7 @@ export function BookingForm({
               name="childrenAgeRange"
               required
               placeholder="e.g. 2-5"
+              defaultValue={prefill.ages}
               className={input}
             />
           </label>

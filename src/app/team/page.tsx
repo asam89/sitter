@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { sitterSharePath } from "@/lib/public-sitter";
+import { publicName, sitterSharePath, VISIBLE_TO_PARENTS } from "@/lib/public-sitter";
 import { TEAM_GROUPS, initials, type TeamMember } from "@/lib/team";
 
 export const metadata: Metadata = {
@@ -95,7 +95,7 @@ function SitterCard({
 
 export default async function TeamPage() {
   const sitters = await prisma.sitterProfile.findMany({
-    where: { isListed: true, publicOptIn: true, showcased: true },
+    where: { ...VISIBLE_TO_PARENTS, publicOptIn: true, showcased: true },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -151,7 +151,7 @@ export default async function TeamPage() {
               <SitterCard
                 key={s.id}
                 id={s.id}
-                name={s.user.name}
+                name={publicName(s.user.name)}
                 bio={s.bio}
                 hasPhoto={Boolean(s.photoPath)}
                 index={i}

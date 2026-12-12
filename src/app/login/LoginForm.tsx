@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, buttonClass } from "@/components/ui";
+import { safeNext } from "@/lib/request-prefill";
 
 type RoleKey = "PARENT" | "SITTER" | "ADMIN";
 
@@ -52,6 +53,7 @@ const PEACE_OF_MIND: Record<RoleKey, string[]> = {
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const next = safeNext(params.get("next"));
   const initialRole = (params.get("role") as RoleKey) || "PARENT";
   const [role, setRole] = useState<RoleKey>(
     ["PARENT", "SITTER", "ADMIN"].includes(initialRole)
@@ -81,7 +83,7 @@ export function LoginForm() {
       setError("Invalid email or password.");
       return;
     }
-    router.push("/");
+    router.push(next ?? "/");
     router.refresh();
   }
 
@@ -169,7 +171,7 @@ export function LoginForm() {
         <p className="mt-2 text-sm text-brand-teal-light">
           New here?{" "}
           <Link
-            href={`/signup?role=${role}`}
+            href={`/signup?role=${role}${next ? `&next=${encodeURIComponent(next)}` : ""}`}
             className="font-medium text-brand-coral"
           >
             Create an account

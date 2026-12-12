@@ -6,6 +6,7 @@ import { Card, buttonClass } from "@/components/ui";
 import { ChildMedicalFields } from "@/components/ChildMedicalFields";
 import { ServiceAddressFields } from "@/components/ServiceAddressFields";
 import type { RequestFormState } from "@/lib/actions";
+import type { Prefill } from "@/lib/request-prefill";
 
 export function RequestForm({
   action,
@@ -14,6 +15,7 @@ export function RequestForm({
   minStartTime,
   minHours,
   addressOnFile,
+  prefill = {},
 }: {
   action: (state: RequestFormState, fd: FormData) => Promise<RequestFormState>;
   termsVersion: string;
@@ -21,9 +23,10 @@ export function RequestForm({
   minStartTime: string;
   minHours: number;
   addressOnFile: { line: string } | null;
+  prefill?: Prefill; // from a public search
 }) {
   const [accepted, setAccepted] = useState(false);
-  const [children, setChildren] = useState(1);
+  const [children, setChildren] = useState(prefill.children ?? 1);
   const [state, formAction] = useFormState(action, {});
   const input =
     "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
@@ -39,6 +42,7 @@ export function RequestForm({
               name="startTime"
               required
               min={minStartTime}
+              defaultValue={prefill.start}
               className={input}
             />
           </label>
@@ -50,7 +54,7 @@ export function RequestForm({
               required
               min={minHours}
               max={12}
-              defaultValue={Math.max(minHours, 3)}
+              defaultValue={Math.max(minHours, prefill.hours ?? 3)}
               className={input}
             />
           </label>
@@ -60,6 +64,7 @@ export function RequestForm({
               name="childrenAgeRange"
               required
               placeholder="e.g. 2-5"
+              defaultValue={prefill.ages}
               className={input}
             />
           </label>

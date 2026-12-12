@@ -12,7 +12,11 @@ import { moneyHr } from "@/lib/format";
 import { effectiveRate, familyHourlyRate } from "@/lib/pricing";
 import { getBusinessSettings } from "@/lib/settings";
 import { sittersWithCurrentVsc } from "@/lib/screening";
-import { firstName, sitterSharePath } from "@/lib/public-sitter";
+import {
+  firstName,
+  sitterSharePath,
+  VISIBLE_TO_PARENTS,
+} from "@/lib/public-sitter";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +24,7 @@ export default async function ParentSitterProfiles() {
   await requireRole("PARENT", "ADMIN");
   const settings = await getBusinessSettings();
   const sitters = await prisma.sitterProfile.findMany({
-    where: { isListed: true, user: { suspended: false } },
+    where: VISIBLE_TO_PARENTS,
     orderBy: { vettedAt: "asc" },
     select: {
       id: true,

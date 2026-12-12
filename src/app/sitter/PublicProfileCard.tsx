@@ -67,7 +67,8 @@ export function PublicProfileCard({
           Meet our team
         </a>{" "}
         page (after a quick review). While you&apos;re listed, your photo, bio,
-        details and rate also appear on the profile link we send to families.
+        details and rate also appear on your profile page. Who can see your
+        photo is under &quot;Where families find you&quot;.
       </p>
 
       {/* Photo */}

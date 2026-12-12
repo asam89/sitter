@@ -469,6 +469,21 @@ model SitterProfile {
   // showcased must be true (and isListed) before a sitter appears publicly.
   showcased              Boolean   @default(false)
   serviceRadiusKm        Int       @default(15)
+  // --- Public search (/sitters). See docs/public-sitter-search.md ---
+  // Sitter can opt out of public search and search engines while staying
+  // listed for signed-in parents.
+  publicSearch           Boolean   @default(true)
+  // "Pause my listing": hidden from every parent-facing list, nothing lost.
+  listingPaused          Boolean   @default(false)
+  // Photo may be shown to people who aren't signed in.
+  photoPublic            Boolean   @default(false)
+  // Show the neighbourhood publicly; off = city only.
+  showNeighbourhood      Boolean   @default(true)
+  // First three characters of her postal code (e.g. M1B), only ever used for
+  // an approximate distance. Never sent to the browser.
+  homeFsa                String?
+  // Last time she (or Admin) changed her open hours. Old calendars rank last.
+  availabilityUpdatedAt  DateTime?
   vettedAt               DateTime  @default(now())
   stripeAccountId        String? // Stripe Connect Express connected account (test mode)
   // Mirror of the connected account's state, refreshed from Stripe (webhook or
@@ -1019,6 +1034,21 @@ enum ShiftCoverStatus {
   OPEN // offered to the vetted pool, nobody has taken it yet
   FILLED // another sitter took it and is now the booking's sitter
   WITHDRAWN // Admin pulled the offer
+}
+
+// One public sitter search, for recruiting where families are looking. Holds no
+// personal data: the area is resolved to a neighbourhood name and whatever was
+// typed is discarded.
+model SearchLog {
+  id          String    @id @default(cuid())
+  area        String? // null = no area given
+  startsAt    DateTime?
+  hours       Int?
+  children    Int       @default(1)
+  resultCount Int
+  createdAt   DateTime  @default(now())
+
+  @@index([createdAt])
 }
 
 // An Admin offering a booking's shift to every other vetted sitter because the

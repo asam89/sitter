@@ -3,13 +3,18 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Card, buttonClass } from "@/components/ui";
 import { NEWSLETTER_CONSENT_TEXT } from "@/lib/consent";
+import { safeNext } from "@/lib/request-prefill";
 
 export function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
   const initialRole = params.get("role") === "SITTER" ? "SITTER" : "PARENT";
+
+  // Where they were heading when asked to sign up, e.g. a sitter's booking page.
+  const next = safeNext(params.get("next"));
 
   const [role, setRole] = useState<"PARENT" | "SITTER">(initialRole);
   const [form, setForm] = useState({
@@ -47,7 +52,7 @@ export function SignupForm() {
     });
     setLoading(false);
     // Sitters land on their dashboard, which prompts them to apply.
-    router.push(role === "SITTER" ? "/sitter" : "/parent");
+    router.push(role === "SITTER" ? "/sitter" : (next ?? "/parent"));
     router.refresh();
   }
 
@@ -56,6 +61,12 @@ export function SignupForm() {
 
   return (
     <Card>
+      {next && role === "PARENT" && (
+        <p className="mb-4 rounded-lg bg-brand-cream px-3 py-2 text-sm text-brand-teal">
+          Create your account and we&apos;ll take you back to your request with
+          the date, time and children filled in.
+        </p>
+      )}
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-2">
           {(["PARENT", "SITTER"] as const).map((r) => (
@@ -149,6 +160,19 @@ export function SignupForm() {
         <button type="submit" disabled={loading} className={buttonClass()}>
           {loading ? "Creating…" : "Create account"}
         </button>
+        <p className="text-sm text-brand-teal-light">
+          Already have an account?{" "}
+          <Link
+            href={
+              next
+                ? `/login?role=PARENT&next=${encodeURIComponent(next)}`
+                : "/login"
+            }
+            className="font-medium text-brand-coral"
+          >
+            Log in
+          </Link>
+        </p>
       </form>
     </Card>
   );

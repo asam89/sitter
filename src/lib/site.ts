@@ -12,4 +12,4 @@ export const OG_IMAGE_PATH = "/brand/og-image.png";
 
 // Public, indexable routes. Everything under /admin, /parent, /sitter,
 // /bookings and /api is account-specific and stays out of search.
-export const PUBLIC_PATHS = ["/", "/team", "/policies", "/signup", "/login", "/newsletter"];
+export const PUBLIC_PATHS = ["/", "/sitters", "/team", "/policies", "/signup", "/login", "/newsletter"];

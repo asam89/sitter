@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { getPublicStorage } from "@/lib/public-storage";
 import { parseAbout } from "@/lib/sitter-about";
+import { isKnownFsa, parseFsa } from "@/lib/areas";
 
 export type ActionResult = { ok: boolean; error?: string };
 
@@ -76,6 +77,64 @@ export async function adminUpdateSitterAbout(
   revalidatePath("/parent/sitters");
   revalidatePath("/team");
   return { ok: true };
+}
+
+// Public search settings: whether she appears, how much shows, and roughly
+// where she is. Shared by the sitter's own form and the Admin one.
+async function saveSearchListing(
+  profileId: string,
+  fd: FormData,
+): Promise<ActionResult> {
+  const area = s(fd, "homeFsa").trim();
+  const homeFsa = area ? parseFsa(area) : null;
+  if (area && (!homeFsa || !isKnownFsa(homeFsa))) {
+    return {
+      ok: false,
+      error:
+        "Enter the first three characters of a postal code in our area, like M1B.",
+    };
+  }
+  const radius = Number(s(fd, "serviceRadiusKm"));
+  if (!Number.isInteger(radius) || radius < 1 || radius > 100) {
+    return { ok: false, error: "Travel distance must be 1 to 100 km." };
+  }
+  const on = (key: string) => fd.get(key) === "on";
+  await prisma.sitterProfile.update({
+    where: { id: profileId },
+    data: {
+      homeFsa,
+      serviceRadiusKm: radius,
+      publicSearch: on("publicSearch"),
+      listingPaused: on("listingPaused"),
+      photoPublic: on("photoPublic"),
+      showNeighbourhood: on("showNeighbourhood"),
+    },
+  });
+  revalidatePath("/sitter");
+  revalidatePath("/team");
+  return { ok: true };
+}
+
+export async function updateMySearchListing(
+  fd: FormData,
+): Promise<ActionResult> {
+  const user = await requireRole("SITTER");
+  const profile = await prisma.sitterProfile.findUnique({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  if (!profile) return { ok: false, error: "No profile found." };
+  return saveSearchListing(profile.id, fd);
+}
+
+export async function adminUpdateSearchListing(
+  sitterProfileId: string,
+  fd: FormData,
+): Promise<ActionResult> {
+  await requireRole("ADMIN");
+  const r = await saveSearchListing(sitterProfileId, fd);
+  revalidatePath("/admin/roster/[userId]", "page");
+  return r;
 }
 
 // Sitter uploads or replaces their public profile photo.
