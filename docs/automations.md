@@ -17,6 +17,10 @@ The production host's crontab calls these routes with the header
 The registry lives in `src/lib/automations.ts` (`AUTOMATIONS`). A new
 maintenance route should use `runMaintenanceJob()` and get an entry there.
 
+Give every new job an `addedOn` date (the day its crontab line goes in). Its
+first run gets the allowed gap from that day, so a weekly job isn't reported
+overdue before it was ever due.
+
 ## Reference crontab
 
 The app listens on `127.0.0.1:3003` on the host and reads `.env.prod` (see
