@@ -35,6 +35,9 @@ export type Automation = {
   does: string;
   schedule: string; // human description of the intended cron
   maxGapHours: number; // overdue once the last successful run is older than this
+  // Day its crontab line went in. Set this on every new job: its first run gets
+  // maxGapHours from here before anyone is told it's overdue.
+  addedOn?: string;
 };
 
 // Gaps leave slack for one late or skipped run before anyone is alerted.
@@ -80,6 +83,7 @@ export const AUTOMATIONS: Automation[] = [
     does: "Every-other-week email to parents with the next two weeks of availability.",
     schedule: "Weekly (sends every 13 days)",
     maxGapHours: 8 * 24,
+    addedOn: "2026-12-08",
   },
   {
     key: "email-retry",
@@ -87,6 +91,7 @@ export const AUTOMATIONS: Automation[] = [
     does: "Re-sends emails that couldn't go out the first time; gives up and alerts Admins after about a day.",
     schedule: "Every 10 minutes",
     maxGapHours: 1,
+    addedOn: "2026-12-08",
   },
 ];
 
@@ -110,7 +115,9 @@ export const HEALTHY_STATES: AutomationState[] = ["OK", "WARNING"];
 
 // Before the first run of a newly deployed job there is nothing to judge, so
 // "never run" only counts as unhealthy once tracking has existed for longer
-// than the job's gap. The earliest JobRun of any job marks when tracking began.
+// than the job's gap. The earliest JobRun of any job marks when tracking began;
+// a job added later counts from its own addedOn, or a weekly job would be
+// reported overdue before its first scheduled run.
 async function trackingStartedAt(): Promise<Date | null> {
   const first = await prisma.jobRun.findFirst({
     orderBy: { startedAt: "asc" },
@@ -153,9 +160,12 @@ export async function automationHealth(
       const gapMs = a.maxGapHours * HOUR;
       let state: AutomationState;
       if (!last) {
+        const graceFrom = Math.max(
+          startedTracking?.getTime() ?? 0,
+          a.addedOn ? Date.parse(a.addedOn) : 0,
+        );
         const graceOver =
-          startedTracking !== null &&
-          now.getTime() - startedTracking.getTime() > gapMs;
+          startedTracking !== null && now.getTime() - graceFrom > gapMs;
         state = graceOver ? "OVERDUE" : "NEVER_RUN";
       } else if (last.ok === false) {
         state = "FAILING";
