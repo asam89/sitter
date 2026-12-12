@@ -16,6 +16,9 @@ import {
 import { CopyLink } from "./CopyLink";
 import { AboutForm } from "./AboutForm";
 import { pickAbout } from "@/lib/sitter-about";
+import { publicArea } from "@/lib/areas";
+import { SearchListingForm } from "@/components/SearchListingForm";
+import { adminUpdateSearchListing } from "@/lib/sitter-profile-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -313,6 +316,21 @@ export default async function AdminSitterProfilePage({
                 />
               </div>
             </details>
+            <details className="mt-3 rounded-lg border border-slate-200 p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Public search:{" "}
+                {sp.listingPaused
+                  ? "listing paused"
+                  : sp.publicSearch
+                    ? "shown"
+                    : "opted out"}
+                , {publicArea(sp)}
+              </summary>
+              <SearchListingForm
+                listing={sp}
+                action={adminUpdateSearchListing.bind(null, sp.id)}
+              />
+            </details>
             <Link
               href={`/admin/sitters/${sp.id}`}
               className={`${link} mt-3 inline-block`}
@@ -339,7 +357,9 @@ export default async function AdminSitterProfilePage({
                 <p className="mt-1 text-sm text-slate-600">
                   {u.suspended
                     ? "Not available while the account is suspended."
-                    : "Not available: list this sitter first."}
+                    : sp.listingPaused
+                      ? "Not available while the listing is paused."
+                      : "Not available: list this sitter first."}
                 </p>
               )}
             </div>

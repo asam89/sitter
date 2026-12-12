@@ -14,7 +14,11 @@ import {
 } from "@/components/ui";
 import { dt, moneyHr, time } from "@/lib/format";
 import { sittersWithCurrentVsc } from "@/lib/screening";
-import { isShareable, sitterSharePath } from "@/lib/public-sitter";
+import {
+  isShareable,
+  sitterSharePath,
+  VISIBLE_TO_PARENTS,
+} from "@/lib/public-sitter";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +33,7 @@ export default async function SchedulePage() {
   // open slots appear. Listing is the sole parent-facing gate.
   const sitters = await prisma.sitterProfile.findMany({
     where: {
-      isListed: true,
-      user: { suspended: false },
+      ...VISIBLE_TO_PARENTS,
       slots: { some: { status: "OPEN", startTime: { gte: new Date() } } },
     },
     include: {

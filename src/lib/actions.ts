@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { VISIBLE_TO_PARENTS } from "@/lib/public-sitter";
 import { prisma } from "@/lib/prisma";
 import {
   remainders,
@@ -230,6 +231,14 @@ function parseSlot(fd: FormData) {
   return parsed.data;
 }
 
+// Public search ranks calendars nobody has touched in a month last.
+async function touchAvailability(sitterProfileId: string) {
+  await prisma.sitterProfile.updateMany({
+    where: { id: sitterProfileId },
+    data: { availabilityUpdatedAt: new Date() },
+  });
+}
+
 async function createSlotFor(sitterProfileId: string, fd: FormData) {
   const d = parseSlot(fd);
   await prisma.availabilitySlot.create({
@@ -240,6 +249,7 @@ async function createSlotFor(sitterProfileId: string, fd: FormData) {
       isLastMinuteEligible: d.isLastMinuteEligible,
     },
   });
+  await touchAvailability(sitterProfileId);
 }
 
 export async function addMySlot(fd: FormData) {
@@ -268,6 +278,7 @@ export async function editMySlot(slotId: string, fd: FormData) {
       isLastMinuteEligible: d.isLastMinuteEligible,
     },
   });
+  await touchAvailability(profile.id);
   revalidatePath("/sitter/availability");
   revalidatePath("/sitter");
 }
@@ -280,6 +291,7 @@ export async function deleteMySlot(slotId: string) {
   await prisma.availabilitySlot.deleteMany({
     where: { id: slotId, sitterProfileId: profile.id, status: "OPEN" },
   });
+  await touchAvailability(profile.id);
   revalidatePath("/sitter/availability");
 }
 
@@ -305,7 +317,10 @@ export async function adminEditSlot(slotId: string, fd: FormData) {
       isLastMinuteEligible: d.isLastMinuteEligible,
     },
   });
-  if (slot) revalidatePath(`/admin/sitters/${slot.sitterProfileId}`);
+  if (slot) {
+    await touchAvailability(slot.sitterProfileId);
+    revalidatePath(`/admin/sitters/${slot.sitterProfileId}`);
+  }
 }
 
 export async function adminDeleteSlot(slotId: string) {
@@ -316,7 +331,10 @@ export async function adminDeleteSlot(slotId: string) {
   await prisma.availabilitySlot.deleteMany({
     where: { id: slotId, status: "OPEN" },
   });
-  if (slot) revalidatePath(`/admin/sitters/${slot.sitterProfileId}`);
+  if (slot) {
+    await touchAvailability(slot.sitterProfileId);
+    revalidatePath(`/admin/sitters/${slot.sitterProfileId}`);
+  }
 }
 
 // ---------- Admin: vetting & listing ----------
@@ -580,7 +598,7 @@ export async function createBooking(
   if (!slot || slot.status !== "OPEN") {
     return { error: "That time slot is no longer available." };
   }
-  if (!slot.sitterProfile.isListed) {
+  if (!slot.sitterProfile.isListed || slot.sitterProfile.listingPaused) {
     return { error: "That sitter is not currently bookable." };
   }
 
@@ -942,7 +960,7 @@ export async function createBookingRequest(
     isLastMinute: isLastMinute(startTime, settings.lastMinuteThresholdHours),
   };
   const listedSitterCount = await prisma.sitterProfile.count({
-    where: { isListed: true, user: { suspended: false } },
+    where: VISIBLE_TO_PARENTS,
   });
   await notifyListedSittersOfRequest(summary);
   await notifyAdminsOfOpenRequest({

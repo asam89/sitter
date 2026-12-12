@@ -39,3 +39,14 @@ export function clientKey(req: Request): string {
   const ip = forwarded?.split(",")[0]?.trim() || req.headers.get("x-real-ip");
   return ip || "unknown";
 }
+
+// Public sitter search is open to anyone, so it's capped per visitor to stop
+// bulk scraping. nginx sets x-real-ip itself; the first x-forwarded-for entry
+// can be made up by the caller, so it's only a fallback here.
+export function searchAllowed(h: {
+  get(name: string): string | null;
+}): boolean {
+  const ip =
+    h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return rateLimit(`sitter-search:${ip || "unknown"}`, 60, 60_000).allowed;
+}

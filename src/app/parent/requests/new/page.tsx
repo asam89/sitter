@@ -12,31 +12,32 @@ import { Card, PageTitle } from "@/components/ui";
 import { moneyHr } from "@/lib/format";
 import { effectiveRate, familyHourlyRate } from "@/lib/pricing";
 import { refundPolicyLines } from "@/lib/cancellation";
+import { VISIBLE_TO_PARENTS } from "@/lib/public-sitter";
+import { localInputValue, parsePrefill, withPrefill } from "@/lib/request-prefill";
 import { RequestForm } from "./RequestForm";
 
 export const dynamic = "force-dynamic";
 
-// datetime-local wants a local "YYYY-MM-DDTHH:mm"; the app runs in
-// America/Toronto so the server's local time is the parent's.
-function localInputValue(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
-    `T${pad(d.getHours())}:${pad(d.getMinutes())}`
-  );
-}
-
-export default async function NewRequestPage() {
+export default async function NewRequestPage({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const prefill = parsePrefill(searchParams);
   const user = await requireRole("PARENT");
   const eligibility = await getParentBookingEligibility(user.id);
-  if (!eligibility.canBook) redirect("/parent/verify");
+  if (!eligibility.canBook) {
+    redirect(
+      `/parent/verify?next=${encodeURIComponent(withPrefill("/parent/requests/new", prefill))}`,
+    );
+  }
 
   const [settings, terms, addressOnFile, rates] = await Promise.all([
     getBusinessSettings(),
     getActiveTerms(),
     getServiceAddressOnFile(user.id),
     prisma.sitterProfile.findMany({
-      where: { isListed: true, user: { suspended: false } },
+      where: VISIBLE_TO_PARENTS,
       select: { baseRate: true, listedPayRate: true },
     }),
   ]);
@@ -96,6 +97,7 @@ export default async function NewRequestPage() {
         minStartTime={localInputValue(new Date())}
         minHours={settings.minBookingHours}
         addressOnFile={addressOnFile}
+        prefill={prefill}
       />
     </div>
   );

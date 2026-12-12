@@ -102,7 +102,11 @@ export async function sweepPipeline(now = new Date()): Promise<PipelineSweep> {
 
   // 1. Listed sitters with nothing open in the next two weeks.
   const listed = await prisma.sitterProfile.findMany({
-    where: { isListed: true, user: { suspended: false, role: "SITTER" } },
+    where: {
+      isListed: true,
+      listingPaused: false,
+      user: { suspended: false, role: "SITTER" },
+    },
     select: {
       user: { select: { id: true, email: true, name: true } },
       slots: {
@@ -342,7 +346,10 @@ export async function sweepWeeklySchedules(
   const emptySince = new Date(now.getTime() - DAY_MS);
 
   const vetted = await prisma.sitterProfile.findMany({
-    where: { user: { suspended: false, role: "SITTER" } },
+    where: {
+      listingPaused: false,
+      user: { suspended: false, role: "SITTER" },
+    },
     select: {
       user: {
         select: {

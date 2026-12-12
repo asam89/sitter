@@ -10,7 +10,10 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/admin",
           "/parent",
-          "/sitter",
+          // Exact page and its children only: a bare "/sitter" would also
+          // block the public /sitters pages.
+          "/sitter$",
+          "/sitter/",
           "/bookings",
           "/api",
           "/reset-password",

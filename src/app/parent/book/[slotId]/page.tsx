@@ -23,25 +23,37 @@ import {
 } from "@/lib/slot-window";
 import { Card, PageTitle } from "@/components/ui";
 import { dt, time } from "@/lib/format";
+import { isShareable } from "@/lib/public-sitter";
+import { parsePrefill, withPrefill } from "@/lib/request-prefill";
 import { BookingForm, type Quote, type StartOption } from "./BookingForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function BookSlotPage({
   params,
+  searchParams,
 }: {
   params: { slotId: string };
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
+  const prefill = parsePrefill(searchParams);
   const user = await requireRole("PARENT");
   const eligibility = await getParentBookingEligibility(user.id);
-  if (!eligibility.canBook) redirect("/parent/verify");
+  if (!eligibility.canBook) {
+    redirect(
+      `/parent/verify?next=${encodeURIComponent(withPrefill(`/parent/book/${params.slotId}`, prefill))}`,
+    );
+  }
   const slot = await prisma.availabilitySlot.findUnique({
     where: { id: params.slotId },
     include: {
-      sitterProfile: { include: { user: { select: { name: true } } } },
+      sitterProfile: { include: { user: { select: { name: true, suspended: true } } } },
     },
   });
-  if (!slot || slot.status !== "OPEN" || !slot.sitterProfile.isListed) {
+  if (!slot || slot.status !== "OPEN" || !isShareable(slot.sitterProfile)) {
+    // Someone else took it while this family was signing up: keep their
+    // details and let them ask every sitter for that time instead.
+    if (prefill.start) redirect(withPrefill("/parent/requests/new", prefill));
     notFound();
   }
 
@@ -116,6 +128,14 @@ export default async function BookSlotPage({
           starts={starts}
           quotes={quotes}
           minHours={settings.minBookingHours}
+          prefill={{
+            startIso: prefill.start
+              ? new Date(prefill.start).toISOString()
+              : undefined,
+            hours: prefill.hours,
+            children: prefill.children,
+            ages: prefill.ages,
+          }}
           fees={{
             rushLabel:
               // No percentage: it's of the sitter's own time, which a

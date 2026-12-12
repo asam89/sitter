@@ -186,6 +186,9 @@ export default async function AdminDashboard() {
             Sitter profiles
             {pendingScreenings > 0 && ` (${pendingScreenings} to verify)`}
           </ButtonLink>
+          <ButtonLink href="/admin/search-demand" variant="secondary">
+            Search demand
+          </ButtonLink>
           <ButtonLink href="/admin/emails" variant="secondary">
             Emails{emailsFailed > 0 && ` (${emailsFailed} not delivered)`}
           </ButtonLink>

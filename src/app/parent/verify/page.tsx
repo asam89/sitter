@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/request-prefill";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { getBusinessSettings } from "@/lib/settings";
@@ -7,7 +9,11 @@ import { VerifyClient } from "./VerifyClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function ParentVerifyPage() {
+export default async function ParentVerifyPage({
+  searchParams,
+}: {
+  searchParams: { next?: string };
+}) {
   const sessionUser = await requireRole("PARENT");
   const [user, settings] = await Promise.all([
     prisma.user.findUniqueOrThrow({
@@ -30,6 +36,10 @@ export default async function ParentVerifyPage() {
   const required = settings.minParentVerificationLevelToBook;
   const canBook = meetsLevel(user.verificationLevel, required);
 
+  // Came here from a booking or request they were making: carry on with it.
+  const next = safeNext(searchParams.next);
+  if (canBook && next) redirect(next);
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <PageTitle
@@ -50,6 +60,13 @@ export default async function ParentVerifyPage() {
             : `Reach ${LEVEL_LABEL[required]} to unlock booking.`}
         </p>
       </Card>
+
+      {next && (
+        <p className="text-sm text-brand-teal">
+          Once you&apos;re verified we&apos;ll take you straight back to your
+          request, with your details filled in.
+        </p>
+      )}
 
       <VerifyClient
         email={user.email}

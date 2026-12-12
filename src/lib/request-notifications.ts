@@ -10,6 +10,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider, getSmsProvider } from "@/lib/notifications";
+import { VISIBLE_TO_PARENTS } from "@/lib/public-sitter";
 import { getBusinessSettings } from "@/lib/settings";
 import { dt, requestRef } from "@/lib/format";
 
@@ -46,7 +47,7 @@ export async function notifyListedSittersOfRequest(
 ): Promise<void> {
   const [sitters, settings] = await Promise.all([
     prisma.sitterProfile.findMany({
-      where: { isListed: true, user: { suspended: false } },
+      where: VISIBLE_TO_PARENTS,
       select: { user: { select: { name: true, email: true, phone: true } } },
     }),
     getBusinessSettings(),

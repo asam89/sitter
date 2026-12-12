@@ -27,6 +27,14 @@ export async function Navbar() {
           Ri&apos;aya Babysitters
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          {role !== "SITTER" && role !== "ADMIN" && (
+            <Link
+              href="/sitters"
+              className="font-medium text-brand-teal hover:text-brand-coral"
+            >
+              Find a sitter
+            </Link>
+          )}
           <Link
             href="/team"
             className="hidden font-medium text-brand-teal hover:text-brand-coral sm:inline"
@@ -44,7 +52,7 @@ export async function Navbar() {
               {role === "PARENT" && (
                 <Link
                   href="/parent/sitters"
-                  className="font-medium text-brand-teal hover:text-brand-coral"
+                  className="hidden font-medium text-brand-teal hover:text-brand-coral sm:inline"
                 >
                   Sitter profiles
                 </Link>

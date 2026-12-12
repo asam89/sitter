@@ -24,6 +24,8 @@ import {
   bookingStage,
 } from "@/lib/status";
 import { PublicProfileCard } from "./PublicProfileCard";
+import { SearchListingForm } from "@/components/SearchListingForm";
+import { updateMySearchListing } from "@/lib/sitter-profile-actions";
 import { pickAbout } from "@/lib/sitter-about";
 import { dt, money, moneyHr } from "@/lib/format";
 import { unreadTeamMessageCount } from "@/lib/team-messages";
@@ -266,6 +268,34 @@ export default async function SitterDashboard({
               </ButtonLink>
             )}
           </div>
+        </Card>
+      )}
+
+      {profile && (
+        <Card>
+          <h2 className="font-semibold">Where families find you</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Families can search for a sitter before they make an account. They
+            see your first name and last initial, your area, your rate and your
+            open times. Never your surname, address, phone or email.
+          </p>
+          {profile.listingPaused ? (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Your listing is paused, so families can&apos;t find or book you.
+              Untick &quot;Pause my listing&quot; when you&apos;re back.
+            </p>
+          ) : (
+            !profile.homeFsa && (
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Add the start of your postal code so families near you see you
+                first.
+              </p>
+            )
+          )}
+          <SearchListingForm
+            listing={profile}
+            action={updateMySearchListing}
+          />
         </Card>
       )}
 

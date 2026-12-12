@@ -60,6 +60,7 @@ export async function availabilitySummary(
       startTime: { lt: until },
       sitterProfile: {
         isListed: true,
+        listingPaused: false,
         user: { suspended: false, role: "SITTER" },
       },
     },
