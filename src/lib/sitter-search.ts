@@ -53,8 +53,15 @@ type Raw = Record<string, string | string[] | undefined>;
 // number to go on ("toilet trained"), and then nobody is ruled out by age.
 export function ageRange(text: string | null): [number, number] | null {
   if (!text) return null;
-  const nums = (text.match(/\d+/g) ?? []).map(Number).filter((n) => n <= 18);
-  if (nums.length === 0) return null;
+  // "6 months" is a baby, not a 6-year-old: drop month counts before reading
+  // ages in years (the month word below still makes the youngest 0).
+  const years = text.replace(/\d+\s*(?:months?|mos?)\b/gi, " ");
+  const nums = (years.match(/\d+/g) ?? []).map(Number).filter((n) => n <= 18);
+  if (nums.length === 0) {
+    // Only months given ("18 months"): a baby, up to that age in years.
+    const months = (text.match(/(\d+)\s*(?:months?|mos?)\b/gi) ?? []).map((m) => parseInt(m, 10));
+    return months.length ? [0, Math.max(1, Math.ceil(Math.max(...months) / 12))] : null;
+  }
   const low = /month|infant|newborn|bab(?:y|ies)/i.test(text)
     ? 0
     : Math.min(...nums);
