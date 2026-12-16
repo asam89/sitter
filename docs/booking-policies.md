@@ -122,6 +122,14 @@ suspended, and a role change is refused while the account still has bookings in
 flight. Every change is written to `AdminAuditLog` with the actor, and the last
 15 entries are shown on the page.
 
+Changes take effect on the person's next page load, not their next sign-in.
+The login token is kept for up to 30 days, so every request re-reads the
+account's role and suspension (`jwt` callback in `src/lib/auth.ts`): a demoted
+Admin loses the dashboard at once, and a suspended or deleted account is signed
+out. A suspended account also can't sign in again; the login form says the
+account is suspended, but only after a correct password, so the form can't be
+used to find out which addresses are suspended.
+
 ### Admin-created accounts
 
 `/admin/users` can also create a parent or sitter for someone who signed up by
