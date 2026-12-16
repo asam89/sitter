@@ -33,6 +33,7 @@ import {
 } from "@/components/ui";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { SearchForm } from "./SearchForm";
+import { formatAges, formatLanguages } from "@/lib/sitter-about-format";
 
 export const dynamic = "force-dynamic";
 
@@ -121,13 +122,13 @@ function ResultCard({
           {s.agesCaredFor && (
             <div>
               <dt className="inline font-medium">Ages: </dt>
-              <dd className="inline">{s.agesCaredFor}</dd>
+              <dd className="inline">{formatAges(s.agesCaredFor)}</dd>
             </div>
           )}
           {s.languages && (
             <div>
               <dt className="inline font-medium">Speaks: </dt>
-              <dd className="inline">{s.languages}</dd>
+              <dd className="inline">{formatLanguages(s.languages)}</dd>
             </div>
           )}
         </dl>

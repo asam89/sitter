@@ -37,6 +37,7 @@ import {
 import { getSession } from "@/lib/session";
 import { OG_IMAGE_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 import { ABOUT_TEXT_FIELDS, hasAbout } from "@/lib/sitter-about";
+import { formatAboutValue } from "@/lib/sitter-about-format";
 
 export const dynamic = "force-dynamic";
 
@@ -306,7 +307,7 @@ export default async function SitterPublicProfile({
                     {f.label}
                   </dt>
                   <dd className="whitespace-pre-line text-sm text-slate-700">
-                    {show(sp[f.key] ?? "")}
+                    {show(formatAboutValue(f.key, sp[f.key]) ?? "")}
                   </dd>
                 </div>
               ))}
