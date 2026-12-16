@@ -66,7 +66,7 @@ export const AUTOMATIONS: Automation[] = [
   {
     key: "purge-medical",
     label: "Medical-notes retention purge",
-    does: "Deletes per-child medical notes 60 days after the session.",
+    does: "Deletes per-child medical notes 60 days after the session, and newsletter sign-ups never confirmed within 30 days.",
     schedule: "Daily",
     maxGapHours: 28,
   },

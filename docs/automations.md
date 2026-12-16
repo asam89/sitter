@@ -9,7 +9,7 @@ The production host's crontab calls these routes with the header
 | Booking reminders, auto-complete, feedback | `/api/maintenance/booking-reminders` | hourly | 3h |
 | Pipeline nudges + Admin digest | `/api/maintenance/pipeline-nudges` | daily 09:05 UTC | 28h |
 | Background-check expiry | `/api/maintenance/screening-expiry` | daily | 28h |
-| Medical-notes purge (60-day retention) | `/api/maintenance/purge-medical` | daily | 28h |
+| Medical-notes purge (60-day retention); unconfirmed newsletter sign-ups (30 days) | `/api/maintenance/purge-medical` | daily | 28h |
 | Weekly schedule reminder to sitters | `/api/maintenance/weekly-schedule-reminders` | Sunday 22:00 UTC | 8 days |
 | Parent availability newsletter | `/api/maintenance/parent-newsletter` | weekly (sends every 13 days) | 8 days |
 | Email re-sends (see `docs/email-delivery.md`) | `/api/maintenance/email-retry` | every 10 minutes | 1h |

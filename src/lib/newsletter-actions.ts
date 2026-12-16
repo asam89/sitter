@@ -10,16 +10,32 @@ import { NEWSLETTER_CONSENT_TEXT } from "@/lib/consent";
 import { CAMPAIGN_SENDER_IDENTITY } from "@/lib/campaign";
 import { appUrl, hashConfirmToken, type SubscribeState } from "@/lib/newsletter";
 import { newsletterSignupSchema } from "@/lib/validation";
+import {
+  ADDRESS_COOLDOWN_MS,
+  confirmationsSentToday,
+  dailyConfirmCap,
+  looksAutomated,
+  visitorAllowed,
+  visitorIp,
+} from "@/lib/newsletter-guard";
 
 // Public newsletter sign-up (footer/home form). Anyone can type any address
 // here, so consent only counts once the recipient clicks the emailed link
 // (double opt-in) — until then the row is unconfirmed and never mailed
 // commercially. The response is identical whether or not the address is already
 // on the list, so the form can't be used to probe who is subscribed.
+// Abuse limits (see newsletter-guard.ts) answer the same way and send nothing.
 export async function subscribeToNewsletter(
   _prev: SubscribeState,
   fd: FormData,
 ): Promise<SubscribeState> {
+  const h = headers();
+  const ip = visitorIp(h);
+  if (looksAutomated(fd)) return { pending: true };
+  if (!visitorAllowed(ip)) {
+    return { error: "Too many sign-up attempts. Please try again later." };
+  }
+
   const parsed = newsletterSignupSchema.safeParse({
     email: fd.get("email"),
     source: fd.get("source"),
@@ -28,7 +44,6 @@ export async function subscribeToNewsletter(
     return { error: parsed.error.issues[0]?.message ?? "Enter a valid email." };
   }
   const email = parsed.data.email.toLowerCase();
-  const h = headers();
 
   const existing = await prisma.newsletterSubscriber.findUnique({
     where: { email },
@@ -36,13 +51,25 @@ export async function subscribeToNewsletter(
   if (existing?.confirmedAt && !existing.unsubscribedAt) {
     return { pending: true }; // already subscribed; say nothing more
   }
+  // One confirmation email per address per day, however often it's entered.
+  if (
+    existing?.confirmSentAt &&
+    !existing.confirmedAt &&
+    Date.now() - existing.confirmSentAt.getTime() < ADDRESS_COOLDOWN_MS
+  ) {
+    return { pending: true };
+  }
+  if ((await confirmationsSentToday()) >= dailyConfirmCap()) {
+    console.error("[newsletter] daily confirmation-email cap reached; sign-up refused");
+    return { error: "We can't take new sign-ups right now. Please try again tomorrow." };
+  }
 
   const token = randomBytes(24).toString("hex");
   const data = {
     confirmTokenHash: hashConfirmToken(token),
     confirmSentAt: new Date(),
     consentText: NEWSLETTER_CONSENT_TEXT,
-    ipAddress: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    ipAddress: ip,
     userAgent: h.get("user-agent"),
     source: parsed.data.source || null,
   };

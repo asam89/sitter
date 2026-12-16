@@ -1,10 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { subscribeToNewsletter } from "@/lib/newsletter-actions";
 import { NEWSLETTER_CONSENT_TEXT } from "@/lib/consent";
 import { buttonClass } from "@/components/ui";
 import type { SubscribeState } from "@/lib/newsletter";
+
+// Must match HONEYPOT_FIELD / STARTED_FIELD in src/lib/newsletter-guard.ts
+// (not imported: that module is server-only).
+const HONEYPOT_FIELD = "company";
+const STARTED_FIELD = "startedAt";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -28,6 +34,10 @@ export function NewsletterSignup({
     subscribeToNewsletter,
     {},
   );
+  // When the form was shown, for the minimum-time check. Set after mount so the
+  // server-rendered HTML can't carry a stale value.
+  const [startedAt, setStartedAt] = useState("");
+  useEffect(() => setStartedAt(String(Date.now())), []);
 
   if (state.pending) {
     return (
@@ -41,6 +51,19 @@ export function NewsletterSignup({
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="source" value={source} />
+      <input type="hidden" name={STARTED_FIELD} value={startedAt} />
+      {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor={`newsletter-${HONEYPOT_FIELD}-${source}`}>Company</label>
+        <input
+          id={`newsletter-${HONEYPOT_FIELD}-${source}`}
+          type="text"
+          name={HONEYPOT_FIELD}
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor={`newsletter-email-${source}`}>
           Email address

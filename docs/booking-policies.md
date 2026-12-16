@@ -113,6 +113,21 @@ audience and its delivered, failed and suppressed counts. Transactional email
 still reaches parents who have unsubscribed. This reflects our reading of CASL
 and is not legal advice.
 
+### Public sign-up form limits
+
+The newsletter / elder-care waitlist form is public, and each sign-up sends a
+confirmation email from riaya.ca, so it can be abused to email strangers (this
+happened in December 2026). `src/lib/newsletter-guard.ts` stacks these checks:
+
+- a hidden honeypot field and a 3-second minimum on the page — a failed check
+  shows the normal "check your inbox" message and sends nothing;
+- per visitor (nginx's `X-Real-IP`): 3 tries per 10 minutes, 10 per day;
+- at most one confirmation email per address per 24 hours;
+- at most `NEWSLETTER_DAILY_CONFIRM_CAP` (default 20) confirmation emails across
+  the site per 24 hours. Past that the form asks people to try again tomorrow.
+
+Sign-ups nobody confirms are deleted after 30 days by the daily purge job.
+
 ## Account administration
 
 `/admin/users` lists every account with search and a role filter, and lets an
