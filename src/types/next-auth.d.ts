@@ -22,5 +22,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     uid: string;
     role: Role;
+    revoked?: boolean; // account suspended or deleted since sign-in
   }
 }

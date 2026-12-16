@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, buttonClass } from "@/components/ui";
 import { safeNext } from "@/lib/request-prefill";
+import { SUSPENDED_ERROR } from "@/lib/auth-errors";
 
 type RoleKey = "PARENT" | "SITTER" | "ADMIN";
 
@@ -80,7 +81,11 @@ export function LoginForm() {
     });
     setLoading(false);
     if (res?.error) {
-      setError("Invalid email or password.");
+      setError(
+        res.error === SUSPENDED_ERROR
+          ? "This account is suspended. Email info@riaya.ca if you think this is a mistake."
+          : "Invalid email or password.",
+      );
       return;
     }
     router.push(next ?? "/");
