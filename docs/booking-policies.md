@@ -173,6 +173,27 @@ itemised fees, the payment options, the refund tiers (via
 `refundPolicyLines()`), the intro call, the medical-data notice and the support
 address — so it cannot drift from what the booking flow actually charges.
 
+## Running late (late-pickup policy)
+
+`src/lib/late-pickup.ts` holds the policy families see in the "Running late"
+section of `/policies`: tell the sitter and Ri'aya early, the sitter stays and
+releases children only to the parent or an adult named in advance, what it
+costs (the extra-time rules below, using the same constants), escalation after
+`LATE_PICKUP_ESCALATE_MINUTES` (30) without contact, and the repeated-lateness
+rule (`LATE_PICKUP_REPEAT_COUNT` times in `LATE_PICKUP_REPEAT_DAYS`). Nothing
+enforces the repeated-lateness rule automatically yet; Admins apply it by hand.
+
+So parents accept it with each booking rather than only seeing it on a page,
+`latePickupTermsClause()` is the matching waiver paragraph. Until the live
+waiver contains it, `/admin/terms` pre-fills it at the end of the editor with a
+notice; an Admin reviews it and publishes it as a new version. Code never
+publishes waiver text by itself.
+
+Waiver text is shown with `TermsDocument` (`/policies`, the booking form and
+the admin version history): blank-line paragraphs, hard wraps joined, a short
+first line as the title, `- ` lines as bullets, and a leading "Label." in bold.
+It's plain text, exactly as stored, so what an Admin types is what is accepted.
+
 ## Extra time
 
 When a session runs past the booked end, the sitter reports the time she
