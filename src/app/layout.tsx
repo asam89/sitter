@@ -3,6 +3,7 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { INSTAGRAM_URL } from "@/lib/social";
 import {
   OG_IMAGE_PATH,
   SITE_DESCRIPTION,
@@ -79,7 +80,7 @@ const localBusinessSchema = {
     addressRegion: "ON",
     addressCountry: "CA",
   },
-  sameAs: ["https://www.riaya.ca"],
+  sameAs: ["https://www.riaya.ca", INSTAGRAM_URL],
 };
 
 export default function RootLayout({
