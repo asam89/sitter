@@ -5,6 +5,8 @@ import { dt } from "@/lib/format";
 import { getActiveTerms } from "@/lib/terms";
 import { publishTerms } from "@/lib/terms-actions";
 import { TermsForm } from "./TermsForm";
+import { TermsDocument } from "@/components/TermsDocument";
+import { latePickupTermsClause } from "@/lib/late-pickup";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,12 @@ export default async function AdminTermsPage() {
       _count: { _all: true },
     }),
   ]);
+  // Offer the late-pickup clause until a published version contains it, so
+  // adopting the policy is a review-and-publish, never an automatic change.
+  const hasLateClause = active.body.includes("Late pickup.");
+  const draftBody = hasLateClause
+    ? active.body
+    : `${active.body.trimEnd()}\n\n${latePickupTermsClause()}`;
   const acceptedBy = new Map(
     accepted.map((a) => [a.waiverVersion, a._count._all]),
   );
@@ -55,10 +63,19 @@ export default async function AdminTermsPage() {
         </p>
       </Card>
 
+      {!hasLateClause && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+          The live waiver doesn&apos;t include the late-pickup policy yet. Its
+          clause has been added to the end of the text below. Review it, then
+          press <strong>Publish as new version</strong> so parents accept it
+          with their next booking.
+        </div>
+      )}
+
       <TermsForm
         action={publishTerms}
         suggestedVersion={nextVersionLabel(versions.map((v) => v.version))}
-        currentBody={active.body}
+        currentBody={draftBody}
       />
 
       <section className="space-y-3">
@@ -79,9 +96,9 @@ export default async function AdminTermsPage() {
               <summary className="cursor-pointer text-sm text-slate-600">
                 Read this version
               </summary>
-              <pre className="mt-2 whitespace-pre-wrap text-xs text-slate-700">
-                {v.body}
-              </pre>
+              <div className="mt-3">
+                <TermsDocument body={v.body} />
+              </div>
             </details>
           </Card>
         ))}

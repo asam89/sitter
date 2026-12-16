@@ -5,6 +5,7 @@ import { useFormState } from "react-dom";
 import { Card, buttonClass } from "@/components/ui";
 import { ChildMedicalFields } from "@/components/ChildMedicalFields";
 import { ServiceAddressFields } from "@/components/ServiceAddressFields";
+import { TermsDocument } from "@/components/TermsDocument";
 import type { BookingFormState } from "@/lib/actions";
 import { money, moneyHr } from "@/lib/format";
 
@@ -212,9 +213,17 @@ export function BookingForm({
           <p className="text-xs font-semibold text-slate-700">
             Liability waiver &amp; terms ({termsVersion})
           </p>
-          <div className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-slate-600">
-            {termsBody}
+          <div className="mt-2 max-h-48 overflow-y-auto pr-1">
+            <TermsDocument body={termsBody} compact />
           </div>
+          <a
+            href="/policies#running-late"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block text-xs font-medium text-brand-teal underline"
+          >
+            Read our booking policies, including running late
+          </a>
         </div>
         <label className="flex items-start gap-2 text-sm">
           <input
