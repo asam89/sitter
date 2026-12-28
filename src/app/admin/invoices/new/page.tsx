@@ -27,6 +27,7 @@ export default async function NewInvoicePage() {
           summary: "",
           notes: "",
           hstPercent: "0",
+          allowCard: true,
           lines: [
             { description: "", details: "", quantity: "1", hours: "", rate: "", cost: "" },
           ],

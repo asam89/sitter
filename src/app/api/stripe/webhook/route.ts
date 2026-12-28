@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { stripe, stripeEnabled } from "@/lib/stripe";
 import { markCardPaid, markExtraTimeCardPaid } from "@/lib/payments";
+import { markInvoiceCardPaid } from "@/lib/invoice-payments";
 import { syncConnectAccount } from "@/lib/payouts";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,9 @@ export async function POST(req: Request) {
       // Extra-time charges are separate intents tagged with their own id.
       const extraTimeId = intent.metadata?.extraTimeId;
       if (extraTimeId) await markExtraTimeCardPaid(extraTimeId, intent.id);
+      // Invoices to organizations, paid from their /pay link.
+      const invoiceId = intent.metadata?.invoiceId;
+      if (invoiceId) await markInvoiceCardPaid(invoiceId, intent.id);
       break;
     }
     case "account.updated": {

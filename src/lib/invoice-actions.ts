@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
@@ -22,6 +23,12 @@ import {
   sellerFromSettings,
   sendBlocker,
 } from "@/lib/invoices";
+import {
+  cardAvailable,
+  closeInvoiceCheckout,
+  payUrl,
+  startInvoiceCheckout,
+} from "@/lib/invoice-payments";
 import type { ActionResult } from "@/lib/sitter-profile-actions";
 
 export type InvoiceFormState = { error?: string; ok?: string };
@@ -61,6 +68,7 @@ function parseInvoice(fd: FormData) {
     summary: field(fd, "summary"),
     notes: field(fd, "notes"),
     hstPercent: field(fd, "hstPercent"),
+    allowCard: fd.get("allowCard") === "on",
     lines,
   });
 }
@@ -154,14 +162,20 @@ async function issue(
   id: string,
   updatedAt: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const invoice = await prisma.invoice.findUnique({ where: { id } });
+  const invoice = await prisma.invoice.findUnique({ where: { id }, include: withLines });
   if (!invoice || invoice.status !== "DRAFT") return { ok: false, error: STALE.error! };
   const seller = sellerFromSettings(await getInvoiceSettings());
-  const blocker = sendBlocker(seller, invoice.hstBasisPoints);
+  const blocker = sendBlocker(seller, invoice.hstBasisPoints, cardAvailable(invoice));
   if (blocker) return { ok: false, error: blocker };
   const { count } = await prisma.invoice.updateMany({
     where: { id, status: "DRAFT", updatedAt: new Date(updatedAt) },
-    data: { status: "SENT", sentAt: new Date(), seller },
+    data: {
+      status: "SENT",
+      sentAt: new Date(),
+      seller,
+      // Kept across a failed email, so a link that did arrive still works.
+      payToken: invoice.payToken ?? randomBytes(24).toString("base64url"),
+    },
   });
   return count === 1 ? { ok: true } : { ok: false, error: STALE.error! };
 }
@@ -210,7 +224,12 @@ export async function emailInvoice(
     const seller = sellerFor(invoice, await getInvoiceSettings());
     const ref = invoiceRef(invoice.invoiceNumber);
     const { total } = invoiceTotals(invoice.lines, invoice.hstBasisPoints);
-    const pdf = await renderInvoicePdf(invoice, seller);
+    const link = payUrl(invoice);
+    const pdf = await renderInvoicePdf(invoice, seller, link);
+    const howToPay = [
+      seller.paymentInstructions,
+      link && `Pay by card: ${link}`,
+    ].filter(Boolean);
     await getEmailProvider().sendMessage(to, {
       subject: `Invoice ${ref} from ${seller.businessName}`,
       body: [
@@ -218,7 +237,7 @@ export async function emailInvoice(
         `Please find attached invoice ${ref} for ${moneyCents(total)} CAD.` +
           (invoice.summary ? `\n\n${invoice.summary}` : ""),
         `Invoice date: ${issueDateLabel(invoice.issueDate)}\nPayment due: ${invoice.paymentTerms}`,
-        `How to pay:\n${seller.paymentInstructions ?? "See the attached invoice."}`,
+        `How to pay:\n${howToPay.join("\n\n") || "See the attached invoice."}`,
         seller.email
           ? `Questions? Write to ${seller.email}.`
           : "Questions? Reply to this email.",
@@ -260,15 +279,24 @@ export async function markInvoicePaid(id: string, note: string): Promise<ActionR
     where: { id, status: "SENT" },
     data: { status: "PAID", paidAt: new Date(), paidNote: note.trim().slice(0, 200) || null },
   });
+  if (count === 0) {
+    refresh(id);
+    return STALE;
+  }
+  // Close the card page after the status change, so it can't be reopened.
+  const paidByCard = await closeInvoiceCheckout(id);
   refresh(id);
-  return count === 1 ? { ok: true } : STALE;
+  return paidByCard
+    ? { ok: false, error: "The client has also paid this by card. If you received the money twice, refund the card payment in Stripe." }
+    : { ok: true };
 }
 
 // Undo for a payment recorded by mistake.
 export async function markInvoiceUnpaid(id: string): Promise<ActionResult> {
   await requireRole("ADMIN");
   const { count } = await prisma.invoice.updateMany({
-    where: { id, status: "PAID" },
+    // A card payment really happened; undoing it means refunding in Stripe.
+    where: { id, status: "PAID", stripePaymentIntentId: null },
     data: { status: "SENT", paidAt: null, paidNote: null },
   });
   refresh(id);
@@ -281,8 +309,15 @@ export async function voidInvoice(id: string): Promise<ActionResult> {
     where: { id, status: { in: ["DRAFT", "SENT"] } },
     data: { status: "VOID", voidedAt: new Date() },
   });
+  if (count === 0) {
+    refresh(id);
+    return STALE;
+  }
+  const paidByCard = await closeInvoiceCheckout(id);
   refresh(id);
-  return count === 1 ? { ok: true } : STALE;
+  return paidByCard
+    ? { ok: false, error: "The client had already paid this by card, so it's marked paid instead. To cancel it, refund the payment in Stripe." }
+    : { ok: true };
 }
 
 // A new draft with the same client and lines: for the next event, or to
@@ -303,6 +338,7 @@ export async function copyInvoice(id: string): Promise<ActionResult> {
       summary: source.summary,
       notes: source.notes,
       hstBasisPoints: source.hstBasisPoints,
+      allowCard: source.allowCard,
       createdById: admin.id,
       lines: {
         create: source.lines.map((l) => ({
@@ -319,4 +355,16 @@ export async function copyInvoice(id: string): Promise<ActionResult> {
   });
   revalidatePath("/admin/invoices");
   redirect(`/admin/invoices/${copy.id}/edit`);
+}
+
+// The client pressing "Pay by card" on their /pay page. Public: the token in
+// the link is the only key, and all it can do is open the payment.
+export async function payInvoiceByCard(token: string): Promise<InvoiceFormState> {
+  const url = await startInvoiceCheckout(String(token)).catch(() => null);
+  if (!url) {
+    return {
+      error: "We couldn't open the card payment. Refresh the page and try again, or contact us to pay another way.",
+    };
+  }
+  redirect(url);
 }

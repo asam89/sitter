@@ -11,6 +11,7 @@ import {
   lineAmountCents,
   moneyCents,
 } from "@/lib/invoice-totals";
+import { cardAvailable, payUrl } from "@/lib/invoice-payments";
 import { getInvoiceSettings, sellerFor, sendBlocker } from "@/lib/invoices";
 import { INVOICE_STATUS } from "../status";
 import { InvoiceActions } from "./InvoiceActions";
@@ -34,14 +35,17 @@ export default async function InvoicePage({
   const seller = sellerFor(invoice, await getInvoiceSettings());
   const totals = invoiceTotals(invoice.lines, invoice.hstBasisPoints);
   const draft = invoice.status === "DRAFT";
-  const blocker = draft ? sendBlocker(seller, invoice.hstBasisPoints) : null;
+  const blocker = draft
+    ? sendBlocker(seller, invoice.hstBasisPoints, cardAvailable(invoice))
+    : null;
+  const link = payUrl(invoice);
 
   const history = [
     `Created by ${invoice.createdBy.name}, ${dt(invoice.createdAt)}`,
     invoice.sentAt && `Finalized ${dt(invoice.sentAt)}`,
     invoice.emailedAt && `Last emailed to ${invoice.emailedTo}, ${dt(invoice.emailedAt)}`,
     invoice.paidAt &&
-      `Paid ${dt(invoice.paidAt)}${invoice.paidNote ? ` (${invoice.paidNote})` : ""}`,
+      `Paid ${invoice.stripePaymentIntentId ? "by card " : ""}${dt(invoice.paidAt)}${invoice.paidNote ? ` (${invoice.paidNote})` : ""}`,
     invoice.voidedAt && `Voided ${dt(invoice.voidedAt)}`,
   ].filter(Boolean);
 
@@ -99,7 +103,35 @@ export default async function InvoicePage({
           clientEmail={invoice.clientEmail}
           blocker={blocker}
           total={moneyCents(totals.total)}
+          paidByCard={invoice.stripePaymentIntentId !== null}
         />
+        {link && (
+          <p className="mt-4 break-all text-sm">
+            <span className="text-slate-500">Client&apos;s card payment link: </span>
+            <a href={link} target="_blank" rel="noreferrer" className="underline">
+              {link}
+            </a>
+          </p>
+        )}
+        {draft && cardAvailable(invoice) && (
+          <p className="mt-4 text-sm text-slate-500">
+            A card payment link is added to the invoice when you send it.
+          </p>
+        )}
+        {invoice.stripePaymentIntentId && (
+          <p className="mt-4 text-sm">
+            Paid by card.{" "}
+            <a
+              href={`https://dashboard.stripe.com/payments/${invoice.stripePaymentIntentId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline"
+            >
+              See the payment in Stripe
+            </a>{" "}
+            for the fee, or to refund it.
+          </p>
+        )}
       </Card>
 
       <Card className="space-y-4">
@@ -182,6 +214,8 @@ export default async function InvoicePage({
           {invoice.hstBasisPoints > 0 && ", before HST"}.
         </p>
         <p className="mt-1 text-slate-500">
+          {(invoice.stripePaymentIntentId || (invoice.status !== "PAID" && cardAvailable(invoice))) &&
+            "Stripe's fee on a card payment comes out of this. "}
           {totals.costMissing &&
             "Some lines have no cost entered, so the real margin may be lower. "}
           Only Admins see this. It isn&apos;t on the invoice.

@@ -1131,6 +1131,8 @@ model Invoice {
   summary        String?
   notes          String?
   hstBasisPoints Int     @default(0) // 1300 = 13%
+  // Offer a card payment link. Off when Ri'aya would rather not pay the fee.
+  allowCard      Boolean @default(true)
 
   // InvoiceSettings as they were when the invoice was sent. Null while it is a
   // draft, so a draft always shows the current details.
@@ -1145,6 +1147,13 @@ model Invoice {
   paidAt      DateTime?
   paidNote    String?
   voidedAt    DateTime?
+
+  // Card payment. payToken is the unguessable part of the client's /pay link,
+  // issued when the invoice is first sent. One Stripe Checkout session is kept
+  // and reused, so the client can't be charged twice from two tabs.
+  payToken                String? @unique
+  stripeCheckoutSessionId String?
+  stripePaymentIntentId   String? // set only when a card payment succeeded
 
   createdBy User          @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
   lines     InvoiceLine[]

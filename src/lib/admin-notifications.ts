@@ -31,7 +31,8 @@ type AdminAlert =
   | "ERROR"
   | "INBOUND"
   | "COVER"
-  | "EXTRA_TIME";
+  | "EXTRA_TIME"
+  | "INVOICE";
 
 function appUrl(path: string): string {
   const base = (process.env.NEXTAUTH_URL || "https://riaya.ca").replace(
@@ -389,5 +390,25 @@ export async function notifyAdminsOfExtraTime(e: {
       `Booking: ${appUrl(`/bookings/${e.bookingId}`)}
 ` +
       `All extra time: ${appUrl("/admin/extra-time")}`,
+  );
+}
+
+// A client paid an invoice by card. `warning` covers money that arrived when
+// it shouldn't have (a voided invoice, or one already marked paid).
+export async function notifyAdminsInvoicePaid(e: {
+  invoiceId: string;
+  ref: string;
+  clientName: string;
+  total: string;
+  warning: string | null;
+}): Promise<void> {
+  await alertAdmins(
+    "INVOICE",
+    e.warning
+      ? `Check invoice ${e.ref}: unexpected card payment`
+      : `Invoice ${e.ref} was paid by card (${e.total})`,
+    `${e.clientName} paid invoice ${e.ref} by card: ${e.total} CAD.\n\n` +
+      (e.warning ? `${e.warning}\n\n` : "") +
+      `Invoice: ${appUrl(`/admin/invoices/${e.invoiceId}`)}`,
   );
 }

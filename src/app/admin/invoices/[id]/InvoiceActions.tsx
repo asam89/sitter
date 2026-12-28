@@ -21,6 +21,7 @@ export function InvoiceActions({
   clientEmail,
   blocker,
   total,
+  paidByCard,
 }: {
   id: string;
   status: InvoiceStatus;
@@ -28,6 +29,7 @@ export function InvoiceActions({
   clientEmail: string | null;
   blocker: string | null;
   total: string;
+  paidByCard: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +126,7 @@ export function InvoiceActions({
             )}
           </>
         )}
-        {status === "PAID" && (
+        {status === "PAID" && !paidByCard && (
           <button
             type="button"
             disabled={pending}
