@@ -203,6 +203,7 @@ model User {
   shiftCoversFrom      ShiftCover[]             @relation("ShiftCoverFrom")
   shiftCoversFilled    ShiftCover[]             @relation("ShiftCoverFilledBy")
   shiftCoversPosted    ShiftCover[]             @relation("ShiftCoverPostedBy")
+  invoicesCreated      Invoice[]                @relation("InvoiceCreatedBy")
 }
 
 // A note from the Ri'aya team to sitters, read in the portal (/sitter/inbox).
@@ -1091,4 +1092,78 @@ model JobRun {
   error      String? // truncated message when ok = false
 
   @@index([job, startedAt])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  VOID
+}
+
+// Who invoices come from and how to pay them (one row, /admin/invoices/settings).
+// Separate from BusinessSettings so saving booking rules can never touch it.
+model InvoiceSettings {
+  id                  String   @id @default("singleton")
+  businessName        String   @default("Ri'aya Babysitters Inc.")
+  address             String?
+  email               String?  @default("info@riaya.ca")
+  paymentInstructions String?
+  hstNumber           String?
+  updatedAt           DateTime @updatedAt
+}
+
+// A bill to an organization for event babysitting. Bookings between a parent
+// and a sitter never create one. Invoices are voided rather than deleted, so
+// the numbers have no unexplained gaps.
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber Int           @unique @default(autoincrement())
+  status        InvoiceStatus @default(DRAFT)
+  issueDate     DateTime      @db.Date
+  paymentTerms  String
+
+  clientName     String
+  clientContact  String?
+  clientEmail    String?
+  clientAddress  String?
+  project        String?
+  summary        String?
+  notes          String?
+  hstBasisPoints Int     @default(0) // 1300 = 13%
+
+  // InvoiceSettings as they were when the invoice was sent. Null while it is a
+  // draft, so a draft always shows the current details.
+  seller Json?
+
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  sentAt      DateTime?
+  emailedAt   DateTime? // null when an Admin sent it some other way
+  emailedTo   String?
+  paidAt      DateTime?
+  paidNote    String?
+  voidedAt    DateTime?
+
+  createdBy User          @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  lines     InvoiceLine[]
+
+  @@index([status, issueDate])
+}
+
+model InvoiceLine {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  position    Int
+  description String
+  details     String?
+  quantity    Int
+  hours       Decimal? @db.Decimal(6, 2) // null = a flat item, such as parking
+  rateCents   Int // charged to the client, per hour (or per item when flat)
+  costCents   Int? // what Ri'aya pays, same unit. Admin only: never on the invoice
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, position])
 }

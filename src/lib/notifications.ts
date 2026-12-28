@@ -1,6 +1,7 @@
 import {
   deliverEmail,
   resendConfigFromEnv,
+  type EmailAttachment,
   type ResendConfig,
 } from "@/lib/email-outbox";
 
@@ -22,6 +23,9 @@ export interface NotificationMessage {
   // messages that are useless if late, such as password reset links: those
   // fail at once instead, and are never stored.
   retryLater?: boolean;
+  // Email only, and only with retryLater: false, because the retry queue
+  // stores text and would re-send without the file. Content is base64.
+  attachments?: EmailAttachment[];
 }
 
 export interface EmailProvider {
@@ -52,7 +56,11 @@ class StubEmailProvider implements EmailProvider {
     console.info(`[email:stub] verification code for ${to}: ${code}`);
   }
   async sendMessage(to: string, msg: NotificationMessage) {
-    console.info(`[email:stub] to ${to} — ${msg.subject}\n${msg.body}`);
+    const files = msg.attachments?.map((a) => a.filename).join(", ");
+    console.info(
+      `[email:stub] to ${to} — ${msg.subject}\n${msg.body}` +
+        (files ? `\n[attached: ${files}]` : ""),
+    );
   }
 }
 
@@ -101,7 +109,12 @@ class ResendEmailProvider implements EmailProvider {
   async sendMessage(to: string, msg: NotificationMessage) {
     await deliverEmail(
       this.config,
-      { to, subject: msg.subject, text: msg.body },
+      {
+        to,
+        subject: msg.subject,
+        text: msg.body,
+        attachments: msg.attachments,
+      },
       { retryLater: msg.retryLater },
     );
   }

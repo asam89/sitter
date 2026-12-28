@@ -256,6 +256,8 @@ All use password `password123`:
   vulnerable-sector checks are stored, accessed and audited.
 - [`docs/booking-policies.md`](docs/booking-policies.md) — pricing rules,
   refunds and booking minimums.
+- [`docs/invoices.md`](docs/invoices.md) — billing organizations for event
+  babysitting from `/admin/invoices`.
 - [`docs/public-sitter-search.md`](docs/public-sitter-search.md) — the public
   search page: who appears, how prices and distance work, privacy.
 - [`docs/automations.md`](docs/automations.md) — the scheduled jobs, their

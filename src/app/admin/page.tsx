@@ -179,6 +179,9 @@ export default async function AdminDashboard() {
           <ButtonLink href="/admin/payouts" variant="secondary">
             Sitter payouts
           </ButtonLink>
+          <ButtonLink href="/admin/invoices" variant="secondary">
+            Invoices
+          </ButtonLink>
           <ButtonLink href="/admin/extra-time" variant="secondary">
             Extra time{extraTimeOpen > 0 && ` (${extraTimeOpen} open)`}
           </ButtonLink>
