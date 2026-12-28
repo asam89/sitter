@@ -87,7 +87,14 @@ export type ResendConfig = {
   replyTo?: string;
 };
 
-export type EmailContent = { to: string; subject: string; text: string };
+export type EmailAttachment = { filename: string; content: string }; // base64
+
+export type EmailContent = {
+  to: string;
+  subject: string;
+  text: string;
+  attachments?: EmailAttachment[];
+};
 
 type AttemptResult =
   | { ok: true; providerId: string | null }
@@ -104,6 +111,7 @@ async function attemptResend(
     subject: email.subject,
     text: email.text,
     ...(config.replyTo ? { reply_to: config.replyTo } : {}),
+    ...(email.attachments?.length ? { attachments: email.attachments } : {}),
   });
   // Overridable only so the retry path can be exercised against a local fake.
   const url = process.env.RESEND_API_URL || "https://api.resend.com/emails";
@@ -197,7 +205,9 @@ export async function deliverEmail(
   email: EmailContent,
   opts: DeliverOptions = {},
 ): Promise<void> {
-  const retryLater = opts.retryLater !== false;
+  // Only the text is stored, so an email with a file attached can't be re-sent
+  // later without losing it: it fails at once instead.
+  const retryLater = opts.retryLater !== false && !email.attachments?.length;
   const result = await attemptResend(config, email);
 
   if (result.ok) {
