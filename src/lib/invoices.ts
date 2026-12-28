@@ -51,9 +51,10 @@ export function sellerFor(
 export function sendBlocker(
   seller: InvoiceSeller,
   hstBasisPoints: number,
+  cardOffered: boolean,
 ): string | null {
   if (!seller.address) return "Add your business address in Invoice details first.";
-  if (!seller.paymentInstructions) {
+  if (!seller.paymentInstructions && !cardOffered) {
     return "Add how clients should pay you in Invoice details first.";
   }
   if (hstBasisPoints > 0 && !seller.hstNumber) {
@@ -149,6 +150,7 @@ export const invoiceSchema = z.object({
     .string()
     .trim()
     .regex(/^(\d{1,2}(\.\d{1,2})?)?$/, "HST must be a percentage such as 13, or 0."),
+  allowCard: z.boolean(),
   lines: z
     .array(lineSchema)
     .min(1, "Add at least one line.")

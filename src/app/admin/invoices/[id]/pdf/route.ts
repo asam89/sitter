@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
+import { payUrl } from "@/lib/invoice-payments";
 import { invoiceRef } from "@/lib/invoice-totals";
 import { getInvoiceSettings, sellerFor } from "@/lib/invoices";
 
@@ -19,6 +20,7 @@ export async function GET(
   const pdf = await renderInvoicePdf(
     invoice,
     sellerFor(invoice, await getInvoiceSettings()),
+    payUrl(invoice),
   );
   const draft = invoice.status === "DRAFT" ? "-draft" : "";
   return new Response(Buffer.from(pdf), {

@@ -1,6 +1,6 @@
 import { readFile } from "fs/promises";
 import path from "path";
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import type { Invoice, InvoiceLine } from "@prisma/client";
 import {
   invoiceRef,
@@ -17,6 +17,7 @@ import type { InvoiceSeller } from "@/lib/invoices";
 const INK = rgb(0.137, 0.306, 0.282);
 const MUTED = rgb(0.306, 0.455, 0.443);
 const RULE = rgb(0.87, 0.86, 0.82);
+const LINK = rgb(0.1, 0.35, 0.65);
 const CORAL = rgb(0.72, 0.29, 0.14);
 
 const PAGE: [number, number] = [612, 792]; // US Letter
@@ -52,6 +53,7 @@ function wrap(value: string, font: PDFFont, size: number, width: number) {
 export async function renderInvoicePdf(
   invoice: Invoice & { lines: InvoiceLine[] },
   seller: InvoiceSeller,
+  cardLink: string | null,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -212,6 +214,25 @@ export async function renderInvoicePdf(
   y -= 36;
 
   // --- Footer sections ---
+  if (cardLink) {
+    room(29);
+    text("Pay by card", LEFT, y, { size: 9, font: bold, color: MUTED });
+    y -= 15;
+    text(cardLink, LEFT, y, { color: LINK });
+    // Many PDF viewers only make a printed address clickable if told to.
+    page.node.addAnnot(
+      doc.context.register(
+        doc.context.obj({
+          Type: "Annot",
+          Subtype: "Link",
+          Rect: [LEFT, y - 3, LEFT + regular.widthOfTextAtSize(cardLink, 10), y + 10],
+          Border: [0, 0, 0],
+          A: { Type: "Action", S: "URI", URI: PDFString.of(cardLink) },
+        }),
+      ),
+    );
+    y -= 24;
+  }
   for (const [heading, value] of [
     ["How to pay", seller.paymentInstructions],
     // Only relevant, and only required, when HST is actually charged.

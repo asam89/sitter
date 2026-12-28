@@ -39,6 +39,7 @@ export default async function EditInvoicePage({
           summary: invoice.summary ?? "",
           notes: invoice.notes ?? "",
           hstPercent: String(invoice.hstBasisPoints / 100),
+          allowCard: invoice.allowCard,
           lines: invoice.lines.map((l) => ({
             description: l.description,
             details: l.details ?? "",

@@ -169,3 +169,9 @@ PaymentIntent (metadata `extraTimeId`, never `bookingId`, so the webhook can't
 confuse it with the booking's payment), or by e-Transfer that an Admin records.
 The sitter's share is paid by Admin and recorded on the request, not through
 the booking's payout. See booking-policies.md, "Extra time".
+
+## Invoices to organizations
+
+Paid by card through Stripe Checkout from a private `/pay/…` link. Its
+PaymentIntent carries `invoiceId` and arrives on the same webhook event. See
+invoices.md, "Card payment".

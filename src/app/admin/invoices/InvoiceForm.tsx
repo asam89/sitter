@@ -30,6 +30,7 @@ export type InvoiceValues = {
   summary: string;
   notes: string;
   hstPercent: string;
+  allowCard: boolean;
   lines: LineValues[];
 };
 
@@ -232,7 +233,17 @@ export function InvoiceForm({
         </div>
       </Card>
 
-      <Card>
+      <Card className="space-y-4">
+        <label className="flex items-start gap-2 text-sm font-medium">
+          <input name="allowCard" type="checkbox" defaultChecked={initial.allowCard} className="mt-1" />
+          <span>
+            Let the client pay by card
+            <span className="block text-xs font-normal text-slate-500">
+              Adds a secure payment link when you send it, and marks the invoice
+              paid automatically. Stripe takes its fee out of what you receive.
+            </span>
+          </span>
+        </label>
         <label className={label}>
           Notes on the invoice (optional)
           <textarea name="notes" rows={3} maxLength={1000} defaultValue={initial.notes} className={input} />
