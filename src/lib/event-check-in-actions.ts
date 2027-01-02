@@ -9,7 +9,10 @@ import { rateLimit } from "@/lib/rate-limit";
 import { eventCheckInSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/sitter-profile-actions";
 
-export async function submitEventCheckIn(fd: FormData): Promise<ActionResult> {
+// On success, where the family's QR passes are.
+export type CheckInResult = ActionResult & { passPath?: string };
+
+export async function submitEventCheckIn(fd: FormData): Promise<CheckInResult> {
   // Unlike the newsletter, never pretend this worked: a parent who thinks their
   // child's allergy is on file when it isn't is the worst outcome here.
   if (looksAutomated(fd)) {
@@ -50,7 +53,7 @@ export async function submitEventCheckIn(fd: FormData): Promise<ActionResult> {
     };
   }
 
-  await storeCheckIn(parsed.data);
+  const familyToken = await storeCheckIn(parsed.data);
   revalidatePath("/admin/check-ins");
-  return { ok: true };
+  return { ok: true, passPath: `/check-in/pass/${familyToken}` };
 }

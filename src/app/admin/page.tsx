@@ -62,6 +62,7 @@ export default async function AdminDashboard() {
     pendingScreenings,
     extraTimeOpen,
     emailsFailed,
+    inCare,
   ] = await Promise.all([
     prisma.sitterApplication.count({
       where: { status: { in: ["APPLIED", "UNDER_REVIEW", "INTERVIEW"] } },
@@ -129,6 +130,7 @@ export default async function AdminDashboard() {
     prisma.emailDelivery.count({
       where: { status: "FAILED", body: { not: null } },
     }),
+    prisma.careVisit.count({ where: { checkedOutAt: null } }),
   ]);
 
   // Which sitters Ri'aya can currently stand behind. A listed sitter without
@@ -176,8 +178,8 @@ export default async function AdminDashboard() {
           <ButtonLink href="/admin/terms" variant="secondary">
             Waiver &amp; terms
           </ButtonLink>
-          <ButtonLink href="/admin/check-ins" variant="secondary">
-            Event check-ins
+          <ButtonLink href="/admin/care" variant="secondary">
+            Kids in care{inCare > 0 && ` (${inCare})`}
           </ButtonLink>
           <ButtonLink href="/admin/payouts" variant="secondary">
             Sitter payouts
