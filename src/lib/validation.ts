@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_CHECK_IN_CHILDREN } from "@/lib/event-waiver";
 
 // Only PARENT and SITTER can self-register. Admins are seeded.
 export const registerSchema = z
@@ -378,3 +379,39 @@ export const extraTimeDisputeSchema = z.object({
     .min(3, "Tell us briefly what doesn't look right.")
     .max(1000),
 });
+
+// Public event check-in form (/check-in).
+const checkInPhone = z
+  .string()
+  .trim()
+  .max(40)
+  .refine((v) => v.replace(/\D/g, "").length >= 10, "Enter a full phone number, with area code.");
+
+export const eventCheckInSchema = z.object({
+  parentName: z.string().trim().min(2, "Enter your name.").max(120),
+  parentPhone: checkInPhone,
+  emergencyName: z.string().trim().min(2, "Enter an emergency contact.").max(120),
+  emergencyPhone: checkInPhone,
+  children: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Enter each child's name.").max(120),
+        age: z.coerce
+          .number("Enter each child's age.")
+          .int("Enter each child's age as a whole number.")
+          .min(0, "Check each child's age.")
+          .max(17, "Check each child's age."),
+        // Required, so a blank can't be mistaken for "no allergies".
+        allergies: z
+          .string()
+          .trim()
+          .min(1, "List allergies for each child, or write None.")
+          .max(500),
+      }),
+    )
+    .min(1, "Add at least one child.")
+    .max(MAX_CHECK_IN_CHILDREN),
+  waiverAccepted: z.literal(true, "Please read and accept the waiver."),
+});
+
+export type EventCheckInInput = z.infer<typeof eventCheckInSchema>;

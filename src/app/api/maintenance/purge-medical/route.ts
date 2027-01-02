@@ -1,4 +1,5 @@
 import { purgeExpiredMedical } from "@/lib/child-medical";
+import { purgeExpiredCheckIns } from "@/lib/event-check-in";
 import { runMaintenanceJob } from "@/lib/automations";
 import { purgeUnconfirmedSubscribers } from "@/lib/newsletter-guard";
 
@@ -11,6 +12,7 @@ import { purgeUnconfirmedSubscribers } from "@/lib/newsletter-guard";
 export async function POST(req: Request) {
   return runMaintenanceJob(req, "purge-medical", async () => ({
     purged: await purgeExpiredMedical(),
+    checkInsPurged: await purgeExpiredCheckIns(),
     unconfirmedSubscribersPurged: await purgeUnconfirmedSubscribers(),
   }));
 }

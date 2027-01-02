@@ -47,7 +47,7 @@ export type ChildMedical = {
 
 const FIELD_LIMIT = 1000;
 
-function encrypt(plain: string): string {
+export function encrypt(plain: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
@@ -57,7 +57,7 @@ function encrypt(plain: string): string {
     .join(".");
 }
 
-function decrypt(payload: string): string {
+export function decrypt(payload: string): string {
   const [iv, body, tag] = payload
     .split(".")
     .map((part) => Buffer.from(part, "base64url"));
