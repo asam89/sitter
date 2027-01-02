@@ -13,6 +13,7 @@ export type WaiverRecord = {
 };
 export type CareDetails = {
   parentPhone: string;
+  parentEmail?: string; // missing on forms sent before we asked for it
   emergencyName: string;
   emergencyPhone: string;
   allergies: string[]; // same order as WaiverRecord.children
@@ -37,6 +38,7 @@ export async function storeCheckIn(input: EventCheckInInput): Promise<string> {
   };
   const details: CareDetails = {
     parentPhone: input.parentPhone,
+    parentEmail: input.parentEmail,
     emergencyName: input.emergencyName,
     emergencyPhone: input.emergencyPhone,
     allergies: input.children.map((c) => c.allergies),
@@ -94,7 +96,7 @@ export async function listCheckIns(adminId: string): Promise<CheckInView[]> {
   }));
 }
 
-// Clears phones and allergies past retention; the signed waiver stays.
+// Clears phones, emails and allergies past retention; the signed waiver stays.
 export async function purgeExpiredCheckIns(now = new Date()): Promise<number> {
   const { count } = await prisma.eventCheckIn.updateMany({
     where: {

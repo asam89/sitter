@@ -97,6 +97,14 @@ export function CheckInForm() {
           Cell number
           <input name="parentPhone" type="tel" required maxLength={40} autoComplete="tel" className={input} />
         </label>
+        <label className={label}>
+          Email
+          <input name="parentEmail" type="email" required maxLength={200} autoComplete="email" className={input} />
+          <span className="mt-1 block text-xs font-normal text-brand-teal-light">
+            We&apos;ll send your QR pass here, and a note each time your child is
+            checked in or out.
+          </span>
+        </label>
       </Card>
 
       <Card className="space-y-3">
@@ -131,7 +139,7 @@ export function CheckInForm() {
       </button>
       <p className="text-xs text-brand-teal-light">
         Only Ri&apos;aya&apos;s team sees this, to care for your children.
-        Phone numbers and allergies are deleted 60 days after your last visit.
+        Phone numbers, emails and allergies are deleted 60 days after your last visit.
         We keep the signed waiver and the record of visits.
       </p>
     </form>

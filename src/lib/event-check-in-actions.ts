@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { sendPassEmail } from "@/lib/care-notifications";
 import { storeCheckIn } from "@/lib/event-check-in";
 import { MAX_CHECK_IN_CHILDREN } from "@/lib/event-waiver";
 import { looksAutomated, visitorIp } from "@/lib/newsletter-guard";
@@ -41,6 +42,7 @@ export async function submitEventCheckIn(fd: FormData): Promise<CheckInResult> {
   const parsed = eventCheckInSchema.safeParse({
     parentName: fd.get("parentName"),
     parentPhone: fd.get("parentPhone"),
+    parentEmail: fd.get("parentEmail"),
     emergencyName: fd.get("emergencyName"),
     emergencyPhone: fd.get("emergencyPhone"),
     children,
@@ -54,6 +56,8 @@ export async function submitEventCheckIn(fd: FormData): Promise<CheckInResult> {
   }
 
   const familyToken = await storeCheckIn(parsed.data);
+  // Not awaited, so a slow email provider never holds up the parent.
+  void sendPassEmail(parsed.data.parentEmail, familyToken);
   revalidatePath("/admin/check-ins");
   return { ok: true, passPath: `/check-in/pass/${familyToken}` };
 }
