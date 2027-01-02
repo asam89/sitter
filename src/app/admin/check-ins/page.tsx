@@ -26,8 +26,8 @@ export default async function CheckInsPage() {
   return (
     <div className="space-y-6">
       <PageTitle
-        title="Event check-ins"
-        subtitle="Families who filled in riaya.ca/check-in. Refresh for new arrivals."
+        title="Signed waivers"
+        subtitle="Every family who filled in riaya.ca/check-in, by day."
       />
       {byDay.size === 0 && <EmptyState>No check-ins yet.</EmptyState>}
       {Array.from(byDay, ([day, list]) => (

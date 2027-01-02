@@ -204,6 +204,8 @@ model User {
   shiftCoversFilled    ShiftCover[]             @relation("ShiftCoverFilledBy")
   shiftCoversPosted    ShiftCover[]             @relation("ShiftCoverPostedBy")
   invoicesCreated      Invoice[]                @relation("InvoiceCreatedBy")
+  careCheckIns         CareVisit[]              @relation("CareCheckedInBy")
+  careCheckOuts        CareVisit[]              @relation("CareCheckedOutBy")
 }
 
 // A note from the Ri'aya team to sitters, read in the portal (/sitter/inbox).
@@ -752,9 +754,13 @@ model ChildMedicalRecord {
 // A family checked in at an event where Ri'aya looks after children (public
 // /check-in form, no account needed). Both blobs are encrypted with the medical
 // key. `waiver` (who signed, for which children) is kept as proof of consent;
-// `details` (phones, allergies) is cleared after purgeAfter.
+// `details` (phones, allergies) is cleared after purgeAfter, which moves forward
+// each time one of the children is checked in.
 model EventCheckIn {
   id            String   @id @default(cuid())
+  // Unguessable link to the family's QR passes. Null on forms sent before
+  // passes existed; those families were told "60 days", so theirs never moves.
+  familyToken   String?  @unique
   waiver        String // iv.ciphertext.tag, base64url
   details       String? // iv.ciphertext.tag, base64url; null once purged
   waiverVersion String
@@ -762,8 +768,48 @@ model EventCheckIn {
   purgeAfter    DateTime
   createdAt     DateTime @default(now()) // also when the waiver was signed
 
+  children CareChild[]
+
   @@index([createdAt])
   @@index([purgeAfter])
+}
+
+// One child on a check-in form, and the token inside their QR pass. The name,
+// age and allergies stay in the encrypted blobs, at position childIndex.
+model CareChild {
+  id         String   @id @default(cuid())
+  checkInId  String
+  childIndex Int
+  token      String   @unique
+  createdAt  DateTime @default(now())
+
+  checkIn EventCheckIn @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+  visits  CareVisit[]
+
+  @@unique([checkInId, childIndex])
+}
+
+// One stay in Ri'aya's care, from check-in to hand-over. A child is under
+// active care while checkedOutAt is null.
+model CareVisit {
+  id             String    @id @default(cuid())
+  childId        String
+  // Equals childId until check-out, then null. Unique, so two iPads scanning
+  // the same pass can't check a child in twice.
+  activeKey      String?   @unique
+  checkedInAt    DateTime  @default(now())
+  checkedInById  String?
+  checkedOutAt   DateTime?
+  checkedOutById String?
+  // Who the child was handed to: iv.ciphertext.tag, base64url.
+  handedTo       String?
+
+  child        CareChild @relation(fields: [childId], references: [id], onDelete: Cascade)
+  checkedInBy  User?     @relation("CareCheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  checkedOutBy User?     @relation("CareCheckedOutBy", fields: [checkedOutById], references: [id], onDelete: SetNull)
+
+  @@index([childId])
+  @@index([checkedInAt])
 }
 
 // Audience an Admin broadcast was sent to. Express = the parent ticked the

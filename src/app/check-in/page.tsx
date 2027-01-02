@@ -13,7 +13,7 @@ export default function CheckInPage() {
     <div className="mx-auto max-w-lg">
       <PageTitle
         title="Kids check-in"
-        subtitle="Takes about a minute. One form per family."
+        subtitle="Takes about a minute. One form per family, then each child gets a QR pass."
       />
       <CheckInForm />
     </div>

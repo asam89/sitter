@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ButtonLink, Card, buttonClass } from "@/components/ui";
-import { submitEventCheckIn } from "@/lib/event-check-in-actions";
+import { useRouter } from "next/navigation";
+import { Card, buttonClass } from "@/components/ui";
+import { submitEventCheckIn, type CheckInResult } from "@/lib/event-check-in-actions";
 import { EVENT_WAIVER_POINTS, MAX_CHECK_IN_CHILDREN } from "@/lib/event-waiver";
 import { runAction } from "@/lib/run-action";
-import { INSTAGRAM_URL } from "@/lib/social";
 
 // text-base: iPhones zoom the page when a smaller input is focused.
 const input =
@@ -18,7 +18,7 @@ export function CheckInForm() {
   const [startedAt, setStartedAt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState(false);
+  const router = useRouter();
   useEffect(() => setStartedAt(String(Date.now())), []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -26,37 +26,14 @@ export function CheckInForm() {
     const fd = new FormData(e.currentTarget);
     setSaving(true);
     setError(null);
-    const res = await runAction(() => submitEventCheckIn(fd));
-    setSaving(false);
-    if (!res.ok) {
+    const res: CheckInResult = await runAction(() => submitEventCheckIn(fd));
+    if (!res.ok || !res.passPath) {
+      setSaving(false);
       setError(res.error ?? "Something went wrong. Please see our staff.");
       return;
     }
-    setDone(true);
-    window.scrollTo(0, 0);
-  }
-
-  if (done) {
-    return (
-      <Card className="space-y-4 text-center">
-        <h2 className="text-xl font-bold">You&apos;re checked in!</h2>
-        <p>Show this screen to our staff. JazakAllah khair.</p>
-        <p className="text-sm text-brand-teal-light">
-          Need a trusted sitter at home too?
-        </p>
-        <div className="flex flex-col gap-2">
-          <ButtonLink href="/signup">Create a free parent account</ButtonLink>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClass("secondary")}
-          >
-            Follow us on Instagram
-          </a>
-        </div>
-      </Card>
-    );
+    // Leave the button disabled: the passes page is on its way.
+    router.replace(res.passPath);
   }
 
   return (
@@ -150,12 +127,12 @@ export function CheckInForm() {
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={saving} className={`${buttonClass()} w-full py-3 text-base`}>
-        {saving ? "Saving…" : "Check in"}
+        {saving ? "Saving…" : "Get QR pass"}
       </button>
       <p className="text-xs text-brand-teal-light">
-        Only Ri&apos;aya&apos;s team sees this, to care for your children today.
-        Phone numbers and allergies are deleted after 60 days. We keep the
-        signed waiver.
+        Only Ri&apos;aya&apos;s team sees this, to care for your children.
+        Phone numbers and allergies are deleted 60 days after your last visit.
+        We keep the signed waiver and the record of visits.
       </p>
     </form>
   );

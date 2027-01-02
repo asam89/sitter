@@ -21,6 +21,8 @@ export default function robots(): MetadataRoute.Robots {
           "/unsubscribe",
           "/pay/",
           "/newsletter/confirm",
+          "/care/",
+          "/check-in/pass/",
         ],
       },
     ],

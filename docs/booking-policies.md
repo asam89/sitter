@@ -229,21 +229,36 @@ own price and payment never change.
 The rule is shown on the policies page. Publish a new terms version
 (`/admin/terms`) if the waiver/terms should mention it too.
 
-## Event check-in
+## Kids check-in and care portal
 
-At events where Ri'aya looks after children, parents fill in `/check-in` on
+Where Ri'aya looks after children in person, parents fill in `/check-in` on
 their phone: children's names, ages and allergies, a phone number, an emergency
-contact, and a short waiver. No account is needed. The page is unlisted
-(`noindex`, not in the sitemap); families reach it from a QR code at the table.
+contact, and a short waiver. No account is needed. Each child then gets a QR
+pass on the family's page (`/check-in/pass/<family token>`), reused every visit.
 
-- Admins see the list, by day, at `/admin/check-ins`. Opening it is recorded in
-  the admin audit log (at most once an hour per Admin). Unlike booking medical
-  notes, Admins can read these, because they run the table.
-- Everything personal is encrypted with `MEDICAL_ENCRYPTION_KEY`. Phone numbers
-  and allergies are deleted after 60 days by the daily purge job; the signed
-  waiver (parent and children's names, wording, time) is kept.
-- The waiver wording lives in `src/lib/event-waiver.ts`. Change
-  `EVENT_WAIVER_VERSION` whenever the wording changes. Each check-in stores the
-  exact text it was signed against.
-- The per-visitor limit is generous because families at a venue share one Wi-Fi
-  address.
+Staff run `/admin/care` on an iPad signed in as an Admin:
+
+1. **Drop-off:** scan the pass (or find the child by name) and press Check in.
+   The child is now under active care.
+2. **Pick-up:** scan again. The screen shows the child's and parent's names.
+   Confirm who is collecting them and press Check out.
+
+Scanning never checks a child in or out by itself; someone always presses the
+button. Every visit records who checked the child in and out, when, and who they
+were handed to. Children from an earlier day who were never checked out stay on
+the list with their date in red.
+
+- **What the QR holds:** a link to `/care/<random token>`. A signed-in Admin is
+  taken to the child's page; anyone else sees a generic message. The family page
+  shows names and status, never allergies or phone numbers.
+- **Who can see details:** Admins only. Opening them is recorded in the admin
+  audit log, at most once an hour per Admin.
+- **Storage:** everything personal is encrypted with `MEDICAL_ENCRYPTION_KEY`.
+  The daily purge job deletes phone numbers and allergies 60 days after the last
+  check-in, and the pass then stops working. It skips a child who is in care.
+  The signed waiver and visit records are kept.
+- **Waiver:** the wording lives in `src/lib/event-waiver.ts`. Change
+  `EVENT_WAIVER_VERSION` whenever it changes; each form stores the exact text it
+  was signed against. `/admin/check-ins` lists the signed waivers.
+- These pages are `noindex` and not in the sitemap. The per-visitor limit on the
+  form is generous because families at a venue share one Wi-Fi address.
