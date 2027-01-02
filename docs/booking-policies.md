@@ -228,3 +228,22 @@ own price and payment never change.
 
 The rule is shown on the policies page. Publish a new terms version
 (`/admin/terms`) if the waiver/terms should mention it too.
+
+## Event check-in
+
+At events where Ri'aya looks after children, parents fill in `/check-in` on
+their phone: children's names, ages and allergies, a phone number, an emergency
+contact, and a short waiver. No account is needed. The page is unlisted
+(`noindex`, not in the sitemap); families reach it from a QR code at the table.
+
+- Admins see the list, by day, at `/admin/check-ins`. Opening it is recorded in
+  the admin audit log (at most once an hour per Admin). Unlike booking medical
+  notes, Admins can read these, because they run the table.
+- Everything personal is encrypted with `MEDICAL_ENCRYPTION_KEY`. Phone numbers
+  and allergies are deleted after 60 days by the daily purge job; the signed
+  waiver (parent and children's names, wording, time) is kept.
+- The waiver wording lives in `src/lib/event-waiver.ts`. Change
+  `EVENT_WAIVER_VERSION` whenever the wording changes. Each check-in stores the
+  exact text it was signed against.
+- The per-visitor limit is generous because families at a venue share one Wi-Fi
+  address.

@@ -176,6 +176,9 @@ export default async function AdminDashboard() {
           <ButtonLink href="/admin/terms" variant="secondary">
             Waiver &amp; terms
           </ButtonLink>
+          <ButtonLink href="/admin/check-ins" variant="secondary">
+            Event check-ins
+          </ButtonLink>
           <ButtonLink href="/admin/payouts" variant="secondary">
             Sitter payouts
           </ButtonLink>

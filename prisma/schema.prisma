@@ -749,6 +749,23 @@ model ChildMedicalRecord {
   @@index([purgeAfter])
 }
 
+// A family checked in at an event where Ri'aya looks after children (public
+// /check-in form, no account needed). Both blobs are encrypted with the medical
+// key. `waiver` (who signed, for which children) is kept as proof of consent;
+// `details` (phones, allergies) is cleared after purgeAfter.
+model EventCheckIn {
+  id            String   @id @default(cuid())
+  waiver        String // iv.ciphertext.tag, base64url
+  details       String? // iv.ciphertext.tag, base64url; null once purged
+  waiverVersion String
+  waiverText    String // exact wording shown, so later edits can't change it
+  purgeAfter    DateTime
+  createdAt     DateTime @default(now()) // also when the waiver was signed
+
+  @@index([createdAt])
+  @@index([purgeAfter])
+}
+
 // Audience an Admin broadcast was sent to. Express = the parent ticked the
 // newsletter box; REGISTERED relies on CASL's implied consent from an existing
 // business relationship, which expires 2 years after signup or last booking.
