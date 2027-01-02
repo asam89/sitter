@@ -17,6 +17,7 @@ export type CareChildView = {
   // Null once purged: the family has to fill in the form again.
   allergies: string | null;
   parentPhone: string | null;
+  parentEmail: string | null;
   emergencyName: string | null;
   emergencyPhone: string | null;
   activeSince: Date | null;
@@ -43,6 +44,7 @@ function toView(child: {
     parentName: waiver.parentName,
     allergies: details?.allergies[child.childIndex] ?? null,
     parentPhone: details?.parentPhone ?? null,
+    parentEmail: details?.parentEmail ?? null,
     emergencyName: details?.emergencyName ?? null,
     emergencyPhone: details?.emergencyPhone ?? null,
     activeSince: child.visits[0]?.checkedInAt ?? null,

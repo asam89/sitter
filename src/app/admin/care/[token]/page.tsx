@@ -62,6 +62,7 @@ export default async function CareChildPage({
           <p className="text-sm text-slate-500">Parent or guardian</p>
           <p className="text-2xl font-bold">{child.parentName}</p>
           {child.parentPhone && <Phone value={child.parentPhone} />}
+          {child.parentEmail && <p>{child.parentEmail}</p>}
         </div>
         {!expired && (
           <>

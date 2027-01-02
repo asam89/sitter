@@ -232,8 +232,8 @@ The rule is shown on the policies page. Publish a new terms version
 ## Kids check-in and care portal
 
 Where Ri'aya looks after children in person, parents fill in `/check-in` on
-their phone: children's names, ages and allergies, a phone number, an emergency
-contact, and a short waiver. No account is needed. Each child then gets a QR
+their phone: children's names, ages and allergies, a phone number and email,
+an emergency contact, and a short waiver. No account is needed. Each child then gets a QR
 pass on the family's page (`/check-in/pass/<family token>`), reused every visit.
 
 Staff run `/admin/care` on an iPad signed in as an Admin:
@@ -248,13 +248,20 @@ button. Every visit records who checked the child in and out, when, and who they
 were handed to. Children from an earlier day who were never checked out stay on
 the list with their date in red.
 
+- **Emails to the parent** (`src/lib/care-notifications.ts`): the pass link after
+  the form, then a note at each check-in and check-out with the time and, at
+  check-out, who the child was handed to. They are best-effort and never block a
+  check-in. Subjects never name the child, because the delivery log keeps them.
+  Pass emails are capped (3 a day per address, 150 a day in all) because anyone
+  can type any address into the form; past the cap the pass still shows on
+  screen.
 - **What the QR holds:** a link to `/care/<random token>`. A signed-in Admin is
   taken to the child's page; anyone else sees a generic message. The family page
   shows names and status, never allergies or phone numbers.
 - **Who can see details:** Admins only. Opening them is recorded in the admin
   audit log, at most once an hour per Admin.
 - **Storage:** everything personal is encrypted with `MEDICAL_ENCRYPTION_KEY`.
-  The daily purge job deletes phone numbers and allergies 60 days after the last
+  The daily purge job deletes phone numbers, emails and allergies 60 days after the last
   check-in, and the pass then stops working. It skips a child who is in care.
   The signed waiver and visit records are kept.
 - **Waiver:** the wording lives in `src/lib/event-waiver.ts`. Change

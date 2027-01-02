@@ -390,6 +390,7 @@ const checkInPhone = z
 export const eventCheckInSchema = z.object({
   parentName: z.string().trim().min(2, "Enter your name.").max(120),
   parentPhone: checkInPhone,
+  parentEmail: z.string().trim().max(200).email("Enter a valid email address."),
   emergencyName: z.string().trim().min(2, "Enter an emergency contact.").max(120),
   emergencyPhone: checkInPhone,
   children: z
